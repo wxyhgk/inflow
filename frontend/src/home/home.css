@@ -110,7 +110,8 @@
 }
 
 /* 说话和显影时，只留下画面；长完以后，只留一句话和一个按钮 */
-.tree:is([data-holding="true"], [data-playing="true"], [data-farewell="true"], [data-close="true"]) .tree-words {
+.tree:is([data-holding="true"], [data-playing="true"], [data-farewell="true"]) .tree-words,
+.tree[data-close="true"] .tree-words > :not([data-stay]) {
   opacity: 0;
   visibility: hidden;
 }
@@ -431,4 +432,9 @@
 
 .app .tree[data-holding="true"] :is(.tree-press, .tree-drop) {
   pointer-events: auto;
+}
+
+/* 录音时那行只剩一句话，加一个「不记了」 */
+.tree[data-holding="true"] .tree-hint > :not(.tree-drop) {
+  display: none;
 }

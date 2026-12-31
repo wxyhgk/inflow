@@ -99,7 +99,7 @@ export function StillAsking() {
   const asks = inState(people, "asking").filter((p) => p.told && p.user.id !== asked);
   if (!asks.length) return null;
   return (
-    <div>
+    <div data-stay>{/* 别人在等回话，画面拉近了也不藏 */}
       <button type="button" className="cards-still" onClick={() => navigate("/cards")}>
         <Two /> {asks.length > 1 ? `${asks.length} 个人` : asks[0].user.display_name}想和你交换名片
       </button>
