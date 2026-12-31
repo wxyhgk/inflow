@@ -1,9 +1,9 @@
 // 点开一个关系演示：同一页里摆两三台「手机」，各是一个人，当场拼在一起。
 import "./phones.css";
 
-const SEATS = { couple: 2, family: 3, friends: 3 };
+const SEATS = { couple: 2, family: 3, friends: 3, five: 2 };
 const SIZE = { width: 390, height: 780 };
-const kindOf = (hash) => hash.match(/^#\/show\/(couple|family|friends)$/)?.[1];
+const kindOf = (hash) => hash.match(/^#\/show\/(couple|family|friends|five)$/)?.[1];
 
 if (window.parent !== window) {
   // 小窗之间共用一份 sessionStorage，各记各的

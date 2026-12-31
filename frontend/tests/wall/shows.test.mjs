@@ -58,10 +58,10 @@ const artist = (things, people) => ({
   person: (g, tint, x, y, size) => (assert.ok(Number.isFinite(x + y + size)), people?.push({ icon: "人", tint, x, y, size })),
 });
 const viewOf = (seat, things, own = []) => ({ seat, own, picked: own.length ? 0 : -1, since: 0, art: artist(things, own.length ? null : things?.everyone) });
-const together = SHOWS.filter((s) => s.together);
+const together = SHOWS.filter((s) => s.together && !s.live);
 
-test("五种玩法都登记了，不认识的当成长画面", () => {
-  assert.deepEqual(SHOWS.map((s) => s.id), ["walk", "heart", "train", "table", "ring"]);
+test("六种玩法都登记了，不认识的当成长画面", () => {
+  assert.deepEqual(SHOWS.map((s) => s.id), ["walk", "heart", "train", "table", "ring", "five"]);
   assert.equal(showOf("没有").id, "walk");
   assert.equal(new Set(TINTS).size, 8);
 });
@@ -179,4 +179,33 @@ test("一颗心跨满所有屏：几块、怎么摆，每块屏都有一块心",
       for (const [x, y] of s.spots) assert.ok(Number.isFinite(x + y));
     }
   }
+});
+
+test("五子棋：每块屏都有格子，隔着边框也接着数；点得准才算", () => {
+  const five = showOf("five");
+  const sides = [0, 1].map((tint) => ({ id: `d${tint}`, tint, thing: "hike" }));
+  for (const [name, row] of Object.entries(ROWS)) {
+    const wall = wallOf(row, { game: { sides, stones: [], won: null } });
+    const p = five.world(wall);
+    const all = [...p.cells.values()];
+    assert.equal(p.rest, Infinity);
+    p.seats.forEach((s) => {
+      const mine = all.filter((q) => q.seat === s.i);
+      assert.ok(mine.length >= 20, `${name} 第 ${s.i + 1} 块只有 ${mine.length} 格`);
+      const { c, r, x, y } = mine[7];
+      assert.deepEqual(five.touch(p, { x: x + 2, y: y - 2 }, s.i), { c, r, n: 0 });
+      const taken = five.world(wallOf(row, { game: { sides, stones: [{ c, r, at: 1e6 }], won: null } }));
+      assert.ok(!five.touch(taken, { x, y }, s.i), "有子的地方不能再下");
+    });
+    const cells = [0, 1, 2, 3, 4].map((k) => [k, 2]);
+    const stones = cells.flatMap(([c, r]) => [{ c, r, at: 1e6 }, { c, r: r + 3, at: 1e6 + 300 }]).slice(0, 9);
+    const done = five.world(wallOf(row, { game: { sides, stones, won: { side: 0, cells, at: 1e6 + 900 } } }));
+    row.forEach((_, seat) => {
+      five.back(pen(), done, viewOf(seat));
+      for (let u = -1; u < done.rest + 1; u += 0.2) five.life(pen(), done, { ...viewOf(seat), images: new Map() }, 1e6 + u * 1000, 1e6);
+    });
+  }
+  const [a, b] = five.world(wallOf(ROWS.两台手机, { game: { sides, stones: [], won: null } })).seats;
+  const cells = [...five.world(wallOf(ROWS.两台手机)).cells.values()];
+  assert.equal(Math.max(...cells.filter((q) => q.seat === a.i).map((q) => q.c)) + 1, Math.min(...cells.filter((q) => q.seat === b.i).map((q) => q.c)));
 });

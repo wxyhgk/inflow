@@ -43,6 +43,17 @@ const DRAWN = {
       <circle className="sign-gold" cx="24" cy="38" r="5.500" />
     </>
   ),
+  five: (
+    <>
+      <rect className="sign-gold" x="5" y="5" width="38" height="38" rx="8" />
+      <path className="sign-line" d="M14 8v32M24 8v32M34 8v32M8 14h32M8 24h32M8 34h32" />
+      <circle className="sign-flare" cx="14" cy="34" r="5" />
+      <circle className="sign-flare" cx="24" cy="24" r="5" />
+      <circle className="sign-flare" cx="34" cy="14" r="5" />
+      <circle className="sign-lake" cx="34" cy="34" r="5" />
+      <circle className="sign-lake" cx="14" cy="14" r="5" />
+    </>
+  ),
 };
 
 export const Sign = ({ id }) => (

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button, ErrorNote } from "../ui/index.js";
 import { api } from "./api.js";
 import { Arrange } from "./Arrange.jsx";
+import { TINTS } from "./clay/colors.js";
 import { Code } from "./Code.jsx";
 import { Door } from "./Door.jsx";
 import { Map } from "./Map.jsx";
@@ -33,7 +34,7 @@ function useOwn(session) {
 // 演完了没有；演完把别人留下的收好
 function useDone({ show, wall, world, seat, time, clock, demo }) {
   const [done, setDone] = useState(null);
-  const playing = show.together && !wall.arranging;
+  const playing = show.together && !wall.arranging && Number.isFinite(world.rest);
   useEffect(() => {
     if (!playing || seat < 0) return undefined;
     const timer = setTimeout(() => {
@@ -57,6 +58,26 @@ function useHowTo(wall, seat, demo) {
   if (!demo || seat < 0 || window.top !== window) return null; // 嵌在公开网页里的几台已经摆好了
   if (many === 1) return "再来一台手机";
   return told === now || wall.devices.some((d) => d.row !== wall.devices[0].row) ? null : `你是 ${seat + 1} 号，从左到右挨着放`;
+}
+
+// 五子棋轮到谁、谁赢了
+function turnOf({ devices, game }, id) {
+  const who = (one) => devices.find((d) => d.id === one)?.who;
+  const mine = game.sides.find((s) => s.id === id) ?? game.sides.find((s) => who(s.id) === who(id));
+  const side = game.sides[game.won ? game.won.side : game.stones.length % game.sides.length];
+  const seat = devices.findIndex((d) => d.id === side.id);
+  const name = side === mine ? "你" : seat < 0 ? "对方" : ` ${seat + 1} 号`;
+  return { side, mine: side === mine, text: game.won ? `${name}赢了`.trim() : `轮到${name}` };
+}
+
+function Turn({ wall, id }) {
+  const { side, mine, text } = turnOf(wall, id);
+  return (
+    <p className="wall-seat wall-turn" data-mine={mine} data-won={Boolean(wall.game.won)} aria-live="polite">
+      <i style={{ background: TINTS[side.tint % TINTS.length] }} />
+      {text}
+    </p>
+  );
 }
 
 function Picker({ wall, act }) {
@@ -96,11 +117,16 @@ function Wall({ session, wall, act, leave, time, clock, fresh, demo }) {
   const mine = own.findIndex((one) => one.id === chosen && one.icon === me.thing);
   const picked = me.thing ? (mine >= 0 ? mine : own.findIndex((one) => one.icon === me.thing)) : -1;
   const calling = show.together && wall.arranging;
+  const live = show.live && !calling && wall.game;
   const howTo = useHowTo(wall, seat, demo);
 
   function tap({ x, y }) {
     setMapping(false);
     if (!show.together) return act(api.rippleWall(wall.code, Math.max(0, x)));
+    if (live) {
+      const spot = show.touch(world, { x, y }, seat);
+      return spot && act(api.placeStone(wall.code, spot));
+    }
     // 演着也能换一件：地面、树、飘的东西都跟着变
     if (!own.length || (!calling && !own[0].id)) return undefined;
     const far = world.seats[seat].homes.slice(0, own.length).map((home) => Math.hypot(home.x - x, home.y - 6 - y));
@@ -122,7 +148,8 @@ function Wall({ session, wall, act, leave, time, clock, fresh, demo }) {
       />
       <div className="wall-top">
         {wall.devices.length > 1 && <Map wall={wall} id={id} act={act} open={mapping} setOpen={setMapping} />}
-        {howTo && !panel && !mapping && <p className="wall-seat" aria-live="polite">{howTo}</p>}
+        {howTo && !panel && !mapping && !live?.stones.length && <p className="wall-seat" aria-live="polite">{howTo}</p>}
+        {live && wall.devices.length > 1 && !panel && !mapping && (live.stones.length > 0 || !howTo) && <Turn wall={wall} id={id} />}
         {!demo && calling && !panel && !me.called && (
           <p className="wall-seat" aria-live="polite">{wall.ordered || mapping ? "点一座楼" : "从左到右，点一座楼"}</p>
         )}
@@ -130,8 +157,11 @@ function Wall({ session, wall, act, leave, time, clock, fresh, demo }) {
       {(demo ? wall.devices.length === 1 : calling) && !panel && !mapping && <Code code={wall.code} demo={demo} />}
       {demo && !panel && <p className="wall-name">{session.real ? session.name : `演示人物 · ${session.name}`}</p>}
       {panel && (
-        <Arrange key={wall.show} wall={wall} id={id} act={act} leave={leave} demo={demo} onClose={adjusting ? () => setAdjusting(false) : undefined} />
+        <Arrange key={wall.show} wall={wall} id={id} act={act} leave={leave} demo={demo} onClose={adjusting ? () => setAdjusting(false) : undefined}
+          restart={live && host ? () => (setAdjusting(false), act(api.arrangeWall(wall.code, false))) : undefined}
+        />
       )}
+      {live?.stones.length > 0 && !live.won && !panel && <Button className="wall-undo" onClick={() => act(api.takeStone(wall.code))}>悔棋</Button>}
       {!panel && !mapping && <Button className="wall-again" onClick={() => setAdjusting(true)}>调整</Button>}
       {(host && (panel || (!demo && wall.arranging))) && (
         <div className="wall-foot">

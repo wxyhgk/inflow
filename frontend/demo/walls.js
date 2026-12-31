@@ -31,9 +31,9 @@ const inOrder = (wall) => [...wall.devices].sort((a, b) => a.row - b.row || a.co
 function view(wall) {
   const devices = inOrder(wall);
   const people = [...new Set(devices.map((d) => d.user))];
-  const { code, seed: grain, epoch, lamps, arranging, ripple, show, host, spins, ordered } = wall;
+  const { code, seed: grain, epoch, lamps, arranging, ripple, show, host, spins, ordered, game } = wall;
   return {
-    code, seed: grain, epoch, lamps, arranging, ripple, show, host, spins, ordered,
+    code, seed: grain, epoch, lamps, arranging, ripple, show, host, spins, ordered, game,
     devices: devices.map(({ user, hear, ...d }) => ({ ...d, who: people.indexOf(user) })),
   };
 }
@@ -44,6 +44,33 @@ function tell(wall) {
 }
 function start(wall, wait) {
   Object.assign(wall, { arranging: false, epoch: now() + wait, ripple: null, spins: [], ordered: true });
+  deal(wall);
+}
+// 五子棋：规则照 backend/app/services/five.py
+function deal(wall) {
+  if (wall.show !== "five") return void (wall.game = null);
+  const here = inOrder(wall);
+  let sides = here.filter((d, i) => here.findIndex((o) => o.user === d.user) === i);
+  if (sides.length < 2) sides = here;
+  sides = sides.map(({ id, tint, thing }) => ({ id, tint, thing }));
+  if (sides.length === 1) sides.push({ id: null, tint: (sides[0].tint + 1) % 8, thing: "sprout" });
+  const old = wall.game ?? { rounds: -1, stones: [1] };
+  const rounds = old.rounds + (old.stones.length ? 1 : 0);
+  const turn = rounds % sides.length;
+  wall.game = { sides: [...sides.slice(turn), ...sides.slice(0, turn)], stones: [], won: null, rounds };
+}
+function placeStone(game, { c, r, n }) {
+  const { stones, sides } = game;
+  if (game.won || n !== stones.length || stones.some((s) => s.c === c && s.r === r)) return;
+  stones.push({ c, r, at: now() + AHEAD });
+  const side = n % sides.length;
+  const same = (x, y) => stones.some((s, i) => s.c === x && s.r === y && i % sides.length === side);
+  for (const [right, down] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+    const line = [[c, r]];
+    for (const way of [1, -1]) for (let k = way; same(c + right * k, r + down * k); k += way) line.push([c + right * k, r + down * k]);
+    if (line.length >= 5) game.won = { side, cells: line.sort((a, b) => a[0] - b[0] || a[1] - b[1]), at: now() + AHEAD };
+    if (game.won) return;
+  }
 }
 function find(code) {
   const wall = walls.get(code);
@@ -78,6 +105,7 @@ function enter(wall, user, { name, width, height, mm, lift = 0 }) {
   if (last) put(wall, device, last, "right");
   else wall.host = device.id;
   if (wall.show !== "walk" && !wall.arranging) Object.assign(device, { thing: "sprout", called: now() });
+  if (wall.game && !wall.game.stones.length) deal(wall);
   return device;
 }
 function open(user, screen, show, icons) {
@@ -113,7 +141,7 @@ function enterShow(kind, { key, was, ...screen }, me, mine) {
   const from = self ? 0 : wall.seed % icons.length;
   const turned = [...icons.slice(from), ...icons.slice(0, from)];
   Object.assign(device, { thing: turned.find((icon) => !wall.devices.some((d) => d.thing === icon)) ?? turned[0], called: now() + AHEAD });
-  start(wall, AFTER);
+  if (!wall.game?.stones.length || wall.game.won) start(wall, AFTER); // 棋下到一半就不重来
   const pass = token();
   passes.set(pass, user);
   return made(wall, device, { key: pass, name });
@@ -160,12 +188,17 @@ export function handle(method, path, body, me, mine) {
     if (act === "bring" && method === "DELETE") Object.assign(device, { thing: null, called: null });
     else if (act === "bring") {
       Object.assign(device, { thing: thingsOf(user, mine).find((t) => t.id === body.item_id)?.icon ?? "sprout", called: now() + AHEAD });
+      for (const side of wall.game?.sides ?? []) if (side.id === id) side.thing = device.thing;
       if (wall.show !== "walk" && wall.arranging && wall.devices.length > 1 && wall.devices.every((d) => d.called)) start(wall, AFTER);
     }
     return tell(wall);
   }
+  if (what === "stones" && wall.game && !wall.arranging) {
+    if (method === "DELETE") Object.assign(wall.game, { won: null, stones: wall.game.stones.slice(0, -1) });
+    else placeStone(wall.game, body);
+  }
   if (what === "show") {
-    Object.assign(wall, { show: body.show, arranging: true, ripple: null, spins: [] });
+    Object.assign(wall, { show: body.show, arranging: true, ripple: null, spins: [], game: null });
     for (const d of wall.devices) Object.assign(d, { thing: null, called: null });
   }
   if (what === "spin" && wall.show === "table" && !wall.arranging) wall.spins = [...wall.spins, { by: body.by, at: now() + AHEAD }].slice(0, 24);

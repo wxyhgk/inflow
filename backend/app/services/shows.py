@@ -30,6 +30,11 @@ CASTS: dict[str, tuple[str, list[tuple[str, list[str]]]]] = {
         ("小北", ["swim", "stars", "write", "hike", "home", "run"]),
         ("圆圆", ["pet", "read", "ski", "cook", "camp", "city"]),
     ]),
+    "five": ("five", [
+        ("阿弈", ["pet", "music", "sea", "ski", "stars", "cook"]),
+        ("小棋", ["run", "paint", "hike", "plant", "swim", "camp"]),
+        ("老谱", ["read", "train", "city", "cook", "write", "sea"]),
+    ]),
 }
 MOST_PASSES = 400
 
@@ -98,6 +103,7 @@ def enter(conn: sqlite3.Connection, kind: str, screen: dict, key: str | None, wa
             # 自己的从最近做成的数起；演示人物每一场从不同的一件数起
             thing = _pick(walls.tastes(conn, user_id), shown, 0 if mine else seed)
             walls.bring(conn, user_id, code, device_id, thing)
-            walls.replay(code)  # 来了新的一位，大家从头一起演
+            if not walls.playing(code):
+                walls.replay(code)  # 来了新的一位，大家从头一起演
         name, real = _name(conn, me) if mine else (people[user_id], False)
         return {"key": key, "name": name, "real": real, "device_id": device_id, "wall": walls.look(code)}

@@ -125,6 +125,13 @@
   fill: var(--flare);
 }
 
+.sign-line {
+  fill: none;
+  stroke: var(--hair);
+  stroke-width: 1.5;
+  opacity: 0.5;
+}
+
 .sign-ink {
   fill: var(--hair);
 }
@@ -478,7 +485,7 @@
 
 .shows {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 340px));
+  grid-template-columns: repeat(4, minmax(0, 300px));
   align-content: center;
   justify-content: center;
   gap: 28px;
@@ -522,6 +529,12 @@
   width: 100%;
 }
 
+@media (max-width: 1080px) {
+  .shows {
+    grid-template-columns: repeat(2, minmax(0, 340px));
+  }
+}
+
 @media (max-width: 720px) {
   .shows {
     grid-template-columns: minmax(0, 340px);
@@ -533,4 +546,34 @@
   margin-top: 12px;
   vertical-align: top;
   pointer-events: auto;
+}
+
+/* ---------- 五子棋 ---------- */
+
+.wall-turn {
+  gap: 10px;
+}
+
+.wall-turn i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+
+.wall-turn[data-mine="true"] {
+  background: var(--glow);
+  color: var(--on-glow);
+}
+
+.wall-turn[data-won="true"] {
+  font-size: 22px;
+}
+
+.wall-undo {
+  position: absolute;
+  right: 12px;
+  bottom: max(8px, env(safe-area-inset-bottom));
+  border-color: transparent;
+  background: var(--solid);
+  color: var(--ink);
 }

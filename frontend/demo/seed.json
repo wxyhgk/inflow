@@ -1314,6 +1314,44 @@
      ]
     ]
    ]
+  ],
+  "five": [
+   "five",
+   [
+    [
+     "阿弈",
+     [
+      "pet",
+      "music",
+      "sea",
+      "ski",
+      "stars",
+      "cook"
+     ]
+    ],
+    [
+     "小棋",
+     [
+      "run",
+      "paint",
+      "hike",
+      "plant",
+      "swim",
+      "camp"
+     ]
+    ],
+    [
+     "老谱",
+     [
+      "read",
+      "train",
+      "city",
+      "cook",
+      "write",
+      "sea"
+     ]
+    ]
+   ]
   ]
  }
 }

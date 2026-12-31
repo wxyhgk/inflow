@@ -42,7 +42,7 @@ class ScreenIn(BaseModel):
     lift: Lift = 0
 
 
-Show = Literal["walk", "heart", "train", "table", "ring"]
+Show = Literal["walk", "heart", "train", "table", "ring", "five"]
 
 
 class CreateIn(ScreenIn):
@@ -63,6 +63,12 @@ class BringIn(BaseModel):
 
 class SpinIn(BaseModel):
     by: Annotated[int, Field(ge=-8, le=8)]
+
+
+class StoneIn(BaseModel):
+    c: Annotated[int, Field(ge=0, le=400)]
+    r: Annotated[int, Field(ge=0, le=400)]
+    n: Annotated[int, Field(ge=0, le=1000)]  # 第几手：两个人同时点时只算先到的
 
 
 class AdjustIn(BaseModel):
@@ -167,6 +173,16 @@ def choose(code: Code, body: ShowIn, user_id: Me):
 @router.post("/walls/{code}/spin", status_code=204)
 def spin(code: Code, body: SpinIn, user_id: Me):
     walls.spin(user_id, code, body.by)
+
+
+@router.post("/walls/{code}/stones")
+def stone(code: Code, body: StoneIn, user_id: Me):
+    return walls.stone(user_id, code, body.c, body.r, body.n)
+
+
+@router.delete("/walls/{code}/stones/last")
+def take_stone(code: Code, user_id: Me):
+    return walls.take_stone(user_id, code)
 
 
 @router.delete("/walls/{code}/devices/{device_id}", status_code=204)

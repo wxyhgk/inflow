@@ -12,14 +12,14 @@ from dataclasses import asdict, dataclass, field
 from threading import RLock
 
 from ..errors import api_error, not_found
-from . import bonds, pairs, places, scenes
+from . import bonds, five, pairs, places, scenes
 
 MOST_DEVICES, MOST_WALLS, MOST_LAMPS = 8, 50, 36
 GRACE = 10.0  # 断线这么多秒还没回来，旁边的屏先靠拢
 KEEP = 1800.0  # 位置、颜色和点过的楼再替他留这么久，回来就在原处
 LIFTS = (-200.0, 400.0)
 RIPPLE_AHEAD = 150  # 毫秒：留出送到每块屏的时间，大家同时开始
-SHOWS = ("walk", "heart", "train", "table", "ring")  # 一起玩什么；walk 是长画面，其余几种要每人先点一座自己的楼
+SHOWS = ("walk", "heart", "train", "table", "ring", "five")  # 一起玩什么；walk 是长画面，其余几种要每人先点一座自己的楼
 MOST_MINE = 7
 START_AFTER = 1100  # 毫秒：最后一个人点完，让他那座楼先跳完
 MOST_SPINS = 24
@@ -62,6 +62,7 @@ class Wall:
     host: str = ""  # 开屏的人那块；他走了先轮到他的另一块，再轮到第一块
     opener: str = ""  # 最早是谁开的，他断线回来还归他
     spins: list[dict] = field(default_factory=list)  # 圆桌：谁拨了几格、什么时候
+    game: dict | None = None  # 五子棋下到哪儿了，见 five.py
     version: int = 0
     links: dict[tuple[str, str], places.Link] = field(default_factory=dict)  # 感应到的相对位置，新的在后
     signals: deque = field(default_factory=lambda: deque(maxlen=64))  # 感应用的暗号，不解释内容
@@ -112,7 +113,7 @@ def view(wall: Wall) -> dict:
             for d in here
         ],
         "arranging": wall.arranging, "ripple": wall.ripple,
-        "show": wall.show, "host": wall.host, "spins": wall.spins, "ordered": wall.ordered,
+        "show": wall.show, "host": wall.host, "spins": wall.spins, "ordered": wall.ordered, "game": wall.game,
     }
 
 
@@ -166,6 +167,21 @@ def _catch_up(wall: Wall, device: Device) -> None:
     """已经演起来了才到：先带一棵小苗接上画面，不让大家从头等。"""
     if wall.show != "walk" and not wall.arranging:
         device.thing, device.called = device.thing or scenes.FALLBACK, device.called or now()
+        if wall.game and not wall.game["stones"]:  # 还没人下，算他一个；下起来了就等下一局
+            _deal(wall)
+
+
+def _deal(wall: Wall) -> None:
+    """摆一盘新棋。每人一方，不管他有几块屏；全是同一个人的屏，就一块屏一方。"""
+    if wall.show != "five":
+        wall.game = None
+        return
+    here = _here(wall)
+    sides = list({d.user_id: d for d in reversed(here)}.values())[::-1]
+    if len(sides) < 2:
+        sides = here
+    old = wall.game or {"rounds": -1, "stones": [1]}
+    wall.game = five.new([{"id": d.id, "tint": d.tint, "thing": d.thing} for d in sides], old["rounds"] + bool(old["stones"]))
 
 
 def _free_tint(wall: Wall) -> int:
@@ -419,12 +435,14 @@ def choose(user_id: int, code: str, show: str) -> dict:
         wall.show, wall.arranging, wall.ripple, wall.spins, wall.chosen = show, True, None, [], True
         for device in wall.devices:
             device.thing = device.called = None
+        wall.game = None
         wall.version += 1
         return view(wall)
 
 
 def _start(wall: Wall, wait: int) -> None:
     wall.arranging, wall.epoch, wall.ripple, wall.spins, wall.ordered = False, now() + wait, None, [], True
+    _deal(wall)
 
 
 def bring(conn: sqlite3.Connection, user_id: int, code: str, device_id: str, item_id: int | None) -> dict:
@@ -451,6 +469,9 @@ def bring(conn: sqlite3.Connection, user_id: int, code: str, device_id: str, ite
             wall.links = {pair: link for pair, link in wall.links.items() if device_id not in pair}
         device.thing = scenes.FALLBACK if item_id is None else allowed[item_id]
         device.called = now() + RIPPLE_AHEAD
+        for side in wall.game["sides"] if wall.game else ():
+            if side["id"] == device_id:
+                side["thing"] = device.thing
         _go_if_ready(wall)
         wall.version += 1
         return view(wall)
@@ -474,6 +495,32 @@ def spin(user_id: int, code: str, by: int) -> None:
             return
         wall.spins = [*wall.spins, {"by": by, "at": now() + RIPPLE_AHEAD}]
         wall.version += 1
+
+
+def stone(user_id: int, code: str, c: int, r: int, n: int) -> dict:
+    with _lock:
+        wall = _member(code, user_id)
+        if wall.game and not wall.arranging:
+            wall.game = five.place(wall.game, c, r, n, now() + RIPPLE_AHEAD)
+            wall.version += 1
+        return view(wall)
+
+
+def take_stone(user_id: int, code: str) -> dict:
+    """悔棋：收回最后一手。"""
+    with _lock:
+        wall = _member(code, user_id)
+        if wall.game and not wall.arranging:
+            wall.game = five.undo(wall.game)
+            wall.version += 1
+        return view(wall)
+
+
+def playing(code: str) -> bool:
+    """棋下到一半：来了新的人也不重来。"""
+    with _lock:
+        game = _find(code).game
+        return bool(game and game["stones"] and not game["won"])
 
 
 def arrange(user_id: int, code: str, on: bool) -> dict:

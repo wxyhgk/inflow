@@ -54,7 +54,7 @@ export function Stage({ show, wall, world, seat, time, clock, own, picked, onTap
   const now = useRef(null);
   now.current = { show, wall, world, seat, own, picked };
 
-  const icons = show.together ? [...own, ...wall.devices].map((one) => one.icon ?? one.thing).filter(Boolean) : wall.lamps;
+  const icons = show.together ? [...own, ...wall.devices, ...(wall.game?.sides ?? [])].map((one) => one.icon ?? one.thing).filter(Boolean) : wall.lamps;
   const wanted = [...new Set(icons)].sort().join(" ");
   useEffect(() => {
     let live = true;
@@ -113,6 +113,7 @@ export function Stage({ show, wall, world, seat, time, clock, own, picked, onTap
       place(top);
       clearTimeout(timer);
       const later = (at) => (timer = setTimeout(ask, Math.max(0, at - t)));
+      if (quiet && show.live) return void show.life(top, world, view, t, epoch);
       if (quiet) {
         const met = epoch !== null && show.together && t > epoch + STILL_FOR;
         show.life(top, world, view, epoch === null ? t + 1e8 : epoch + (met ? world.rest : show.still(world)) * 1000, epoch);

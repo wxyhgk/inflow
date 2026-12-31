@@ -4,7 +4,7 @@ import { api } from "./api.js";
 import { Code } from "./Code.jsx";
 
 // 加一块屏、调大小和高低、离开。左右上下在排列图上拖。
-export function Arrange({ wall, id, act, leave, onClose, demo }) {
+export function Arrange({ wall, id, act, leave, onClose, demo, restart }) {
   const mine = wall.devices.find((d) => d.id === id);
   const [mm, setMm] = useState(mine.mm);
   const [lift, setLift] = useState(mine.lift);
@@ -22,6 +22,7 @@ export function Arrange({ wall, id, act, leave, onClose, demo }) {
       <Slider label="离桌面高度" min={0} max={250} step={1} value={lift} onChange={setLift} />
       <div className="wall-row">
         <Button onClick={leave}>离开</Button>
+        {restart && <Button onClick={restart}>重来</Button>}
         {wall.arranging ? (
           <Button
             variant="primary"

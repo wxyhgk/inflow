@@ -20,5 +20,5 @@ class EnterIn(walls.ScreenIn):
 
 
 @router.post("/shows/{kind}/enter", status_code=201)
-def enter(kind: Literal["couple", "family", "friends"], body: EnterIn, conn: Conn, request: Request):
+def enter(kind: Literal["couple", "family", "friends", "five"], body: EnterIn, conn: Conn, request: Request):
     return shows.enter(conn, kind, body.model_dump(exclude={"key", "was"}), body.key, body.was, who(request, conn))
