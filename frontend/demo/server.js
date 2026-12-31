@@ -312,6 +312,8 @@ function answer(method, path, query, body) {
 }
 
 // ---------- 接到页面上 ----------
+// 这里没有听写，就不要麦克风：首页直接变成「点一下，写下来」
+Object.defineProperty(navigator, "mediaDevices", { value: undefined, configurable: true });
 const listeners = new Set();
 const json = (status, value) => new Response(value === null ? null : JSON.stringify(value), { status: value === null ? 204 : status, headers: { "Content-Type": "application/json" } });
 const real = window.fetch.bind(window);

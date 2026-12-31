@@ -9,7 +9,7 @@ import { api, post } from "../lib/api.js";
 import { useApp, useLoad } from "../lib/app.jsx";
 import { claimTitleFocus } from "../lib/focus.js";
 import { useTheme } from "../themes/index.jsx";
-import { Button, ErrorNote, Input } from "../ui/index.js";
+import { Button, Confirm, ErrorNote, Input } from "../ui/index.js";
 import { wishOf } from "../lib/wish.js";
 import { canRecord, record } from "../lib/record.js";
 import { pulse, useMood } from "../lib/mood.js";
@@ -18,6 +18,7 @@ import { skyNow, takeSky } from "../lib/sky.js";
 import { curve, isStill } from "../motion/index.js";
 import { Stage } from "../stage/stage.js";
 import Looks from "./Looks.jsx";
+import { useMicDoor } from "./micDoor.js";
 import "./home.css";
 
 const SHORT = 400; // 按住不到这么多毫秒，不算说话
@@ -49,6 +50,8 @@ export default function HomeView() {
   const [holding, setHolding] = useState(false);
   const [hearing, setHearing] = useState(false); // 说完了，正在听写
   const [typing, setTyping] = useState(false);
+  const micDoor = useMicDoor();
+  const [asking, setAsking] = useState(false); // 正在问要不要去能用麦克风的入口
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [grown, setGrown] = useState(null); // 刚长出来的那一件；outside 表示是从别处记下的
@@ -215,7 +218,10 @@ export default function HomeView() {
 
   async function press() {
     if (talk.current || hearing || saving || !data) return;
-    if (!canRecord()) return writeInstead();
+    if (!canRecord()) {
+      talk.current = { none: true }; // 松手再说：手指还按着时换掉按钮，手机会当成别的手势
+      return;
+    }
     const now = { at: performance.now() };
     talk.current = now;
     setGrown(null);
@@ -249,6 +255,11 @@ export default function HomeView() {
   async function lift(cancelled) {
     const now = talk.current;
     if (!now) return;
+    if (now.none) {
+      talk.current = null;
+      if (cancelled) return;
+      return micDoor ? setAsking(true) : writeInstead();
+    }
     const long = now.take && performance.now() - now.at >= SHORT;
     stop();
     if (cancelled || !long) {
@@ -420,7 +431,7 @@ export default function HomeView() {
         <button
           type="button"
           className="tree-press"
-          aria-label={canRecord() ? "按住说一件事" : "写一件事"}
+          aria-label={canRecord() || micDoor ? "按住说一件事" : "写一件事"}
           onPointerDown={(e) => {
             if (e.button) return;
             e.currentTarget.setPointerCapture(e.pointerId);
@@ -471,7 +482,7 @@ export default function HomeView() {
           </form>
         ) : (
           <p className="tree-hint">
-            {holding ? form.grow : hearing ? "正在听" : canRecord() ? "按住说" : "点一下，写下来"}
+            {holding ? form.grow : hearing ? "正在听" : canRecord() || micDoor ? "按住说" : "点一下，写下来"}
             <button type="button" onClick={() => setTyping(true)}>
               自己写
             </button>
@@ -502,6 +513,17 @@ export default function HomeView() {
           onClose={() => setOpen(null)}
         />
       )}
+      <Confirm
+        open={asking}
+        title="打开麦克风"
+        body="手机会提醒「不是私密连接」：证书是现场这台电脑自己签的。苹果点「显示详细信息」「访问此网站」，安卓点「高级」「继续前往」，再允许麦克风。"
+        confirmLabel="去打开"
+        onConfirm={() => window.location.assign(micDoor)}
+        onCancel={() => {
+          setAsking(false);
+          setTyping(true);
+        }}
+      />
     </div>
   );
 }

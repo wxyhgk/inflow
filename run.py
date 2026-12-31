@@ -56,12 +56,13 @@ def main() -> None:
         uvicorn.run(board.app, host=host, port=port, timeout_graceful_shutdown=1)
         return
     if args.lan:
-        from app import beacon
+        from app import beacon, safe
 
         with beacon.announced(port) as found:
             print(f"局域网已开放：http://{beacon.address()}:{port}" + ("，手机和板子会自动找到" if found else ""))
             print("同一个 Wi-Fi 下的任何人都能查看和修改清单，用完请按 Ctrl+C 停止。")
-            uvicorn.run("app.main:app", host="0.0.0.0", port=port, timeout_graceful_shutdown=1)
+            os.environ["LIFELIST_PORT"] = str(port)
+            safe.run(port, port + 443)  # 8000 → 8443
         return
     print(f"打开 http://127.0.0.1:{port}")
     uvicorn.run("app.main:app", host="127.0.0.1", port=port, timeout_graceful_shutdown=1)

@@ -1,6 +1,7 @@
 """只接受发往本机的请求，挡住 DNS 重绑定；局域网模式下再放行内网地址和 .local 名字。"""
 
 import ipaddress
+import os
 import socket
 import subprocess
 
@@ -45,6 +46,7 @@ def address() -> str | None:
 def lan_url(port: int | None) -> str | None:
     """别的设备要打开的网址；没开局域网，或者没连 Wi-Fi，就没有。"""
     here = address() if config.lan() else None
+    port = int(os.environ.get("LIFELIST_PORT") or 0) or port  # 从加密的入口问，也给大家都能直接打开的那个
     return here and f"http://{here}:{port or 80}"
 
 

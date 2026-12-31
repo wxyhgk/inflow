@@ -3,7 +3,7 @@ import uuid
 
 from fastapi import APIRouter, Depends
 
-from .. import catalog, clock, config, db, seed
+from .. import catalog, clock, config, db, safe, seed
 from ..deps import Conn, Me, owner_only
 from ..services import media
 
@@ -14,7 +14,10 @@ router = APIRouter(tags=["core"])
 def health():
     """App 靠 service 确认没连错，靠 id 在换了 Wi-Fi、地址变了之后仍认得这台电脑。"""
     here = f"{uuid.getnode()}:{config.db_path().resolve()}"
-    return {"status": "ok", "service": "lifelist", "id": hashlib.sha256(here.encode()).hexdigest()[:16]}
+    return {
+        "status": "ok", "service": "lifelist", "id": hashlib.sha256(here.encode()).hexdigest()[:16],
+        "mic_port": safe.port(),  # 手机要用麦克风，得从这个加密的入口进
+    }
 
 
 @router.get("/meta")
