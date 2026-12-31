@@ -1,6 +1,7 @@
 import * as five from "./five.js";
 import * as heart from "./heart.js";
 import * as ring from "./ring.js";
+import * as rogue from "./rogue.js";
 import * as table from "./table.js";
 import * as train from "./train.js";
 import * as walk from "./walk.js";
@@ -20,5 +21,6 @@ export const SHOWS = [
   { id: "table", name: "圆桌", label: "几块屏拼成一张圆桌，菜从一块屏转到下一块屏", together: true, ...table },
   { id: "ring", name: "一个圈", label: "大家和自己的楼手拉手围成一个圈，从一块屏转到下一块屏", together: true, ...ring },
   { id: "five", name: "五子棋", label: "一张棋盘横跨几块屏，轮流下，棋子是每个人带来的那件事", together: true, live: true, ...five },
+  { id: "rogue", name: "一起闯", label: "几块屏拼成一层随机的地图，每人一个小人，一起打怪往下走", together: true, live: true, ...rogue },
 ];
 export const showOf = (id) => SHOWS.find((show) => show.id === id) ?? SHOWS[0];

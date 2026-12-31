@@ -23,7 +23,7 @@ MAINLINE = {
 SERVICES = {name.split(".")[1] for name in FILES if name.startswith("services.")}
 FEATURES = SERVICES - MAINLINE
 # 附加功能之间确实要用到的
-TOGETHER = {("device", "twins"), ("surprises", "bonds"), ("bonds", "ties"), ("walls", "places"), ("walls", "bonds"), ("walls", "five"), ("shows", "walls"), ("picks", "talk"), ("live", "insight"), ("reply", "insight")}
+TOGETHER = {("device", "twins"), ("surprises", "bonds"), ("bonds", "ties"), ("walls", "places"), ("walls", "bonds"), ("walls", "five"), ("walls", "rogue"), ("shows", "walls"), ("picks", "talk"), ("live", "insight"), ("reply", "insight")}
 
 
 def _imports() -> dict[str, set[str]]:

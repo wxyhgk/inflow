@@ -6,6 +6,7 @@ import { TINTS } from "./clay/colors.js";
 import { Code } from "./Code.jsx";
 import { Door } from "./Door.jsx";
 import { Map } from "./Map.jsx";
+import { RogueHud, useRogue } from "./Rogue.jsx";
 import { putOnShelf } from "./shelf.js";
 import { showOf, SHOWS } from "./shows/index.js";
 import { Sign } from "./Signs.jsx";
@@ -118,12 +119,16 @@ function Wall({ session, wall, act, leave, time, clock, fresh, demo }) {
   const picked = me.thing ? (mine >= 0 ? mine : own.findIndex((one) => one.icon === me.thing)) : -1;
   const calling = show.together && wall.arranging;
   const live = show.live && !calling && wall.game;
+  const five = show.id === "five" && live;
+  const rogue = show.id === "rogue" && live;
+  const walk = useRogue({ wall, world, id, game: rogue });
   const howTo = useHowTo(wall, seat, demo);
 
   function tap({ x, y }) {
     setMapping(false);
     if (!show.together) return act(api.rippleWall(wall.code, Math.max(0, x)));
-    if (live) {
+    if (rogue) return walk.press({ x, y });
+    if (five) {
       const spot = show.touch(world, { x, y }, seat);
       return spot && act(api.placeStone(wall.code, spot));
     }
@@ -145,23 +150,25 @@ function Wall({ session, wall, act, leave, time, clock, fresh, demo }) {
       <Stage
         show={show} wall={wall} world={world} seat={seat} time={time} clock={clock} own={own} picked={picked} onTap={tap}
         onFlick={(by) => show.id === "table" && !wall.arranging && act(api.spinTable(wall.code, by))}
+        onDrag={rogue ? walk.drag : undefined} onLift={rogue ? walk.lift : undefined}
       />
       <div className="wall-top">
         {wall.devices.length > 1 && <Map wall={wall} id={id} act={act} open={mapping} setOpen={setMapping} />}
-        {howTo && !panel && !mapping && !live?.stones.length && <p className="wall-seat" aria-live="polite">{howTo}</p>}
-        {live && wall.devices.length > 1 && !panel && !mapping && (live.stones.length > 0 || !howTo) && <Turn wall={wall} id={id} />}
+        {howTo && !panel && !mapping && !(five && five.stones.length) && !(rogue && (rogue.moves || wall.devices.length > 1)) && <p className="wall-seat" aria-live="polite">{howTo}</p>}
+        {rogue && !panel && !mapping && (rogue.moves > 0 || wall.devices.length > 1) && <RogueHud wall={wall} id={id} game={rogue} act={act} />}
+        {five && wall.devices.length > 1 && !panel && !mapping && (five.stones.length > 0 || !howTo) && <Turn wall={wall} id={id} />}
         {!demo && calling && !panel && !me.called && (
           <p className="wall-seat" aria-live="polite">{wall.ordered || mapping ? "点一座楼" : "从左到右，点一座楼"}</p>
         )}
       </div>
-      {(demo ? wall.devices.length === 1 : calling) && !panel && !mapping && <Code code={wall.code} demo={demo} />}
+      {(demo ? wall.devices.length === 1 && !(rogue && rogue.moves) : calling) && !panel && !mapping && <Code code={wall.code} demo={demo} />}
       {demo && !panel && <p className="wall-name">{session.real ? session.name : `演示人物 · ${session.name}`}</p>}
       {panel && (
         <Arrange key={wall.show} wall={wall} id={id} act={act} leave={leave} demo={demo} onClose={adjusting ? () => setAdjusting(false) : undefined}
           restart={live && host ? () => (setAdjusting(false), act(api.arrangeWall(wall.code, false))) : undefined}
         />
       )}
-      {live?.stones.length > 0 && !live.won && !panel && <Button className="wall-undo" onClick={() => act(api.takeStone(wall.code))}>悔棋</Button>}
+      {five && five.stones.length > 0 && !five.won && !panel && <Button className="wall-undo" onClick={() => act(api.takeStone(wall.code))}>悔棋</Button>}
       {!panel && !mapping && <Button className="wall-again" onClick={() => setAdjusting(true)}>调整</Button>}
       {(host && (panel || (!demo && wall.arranging))) && (
         <div className="wall-foot">

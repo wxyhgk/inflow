@@ -54,6 +54,13 @@ const DRAWN = {
       <circle className="sign-lake" cx="14" cy="14" r="5" />
     </>
   ),
+  rogue: (
+    <>
+      <path className="sign-flare" d="M24 4a14 14 0 0 1 14 14c0 8-8 13-10 17h-8c-2-4-10-9-10-17A14 14 0 0 1 24 4z" />
+      <path className="sign-gold" d="M24 4c4 3 6 8 6 14 0 8-3 13-4 17h-4c-1-4-4-9-4-17 0-6 2-11 6-14z" />
+      <rect className="sign-ink" x="19" y="37" width="10" height="8" rx="2.500" />
+    </>
+  ),
 };
 
 export const Sign = ({ id }) => (

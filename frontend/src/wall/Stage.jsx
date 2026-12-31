@@ -42,7 +42,7 @@ function fade(ghost, layers) {
 }
 
 // 两层画布：下面一层不动，只画一次；上面一层一直在画：每个人的东西一直飘着，演完又从头来。
-export function Stage({ show, wall, world, seat, time, clock, own, picked, onTap, onFlick }) {
+export function Stage({ show, wall, world, seat, time, clock, own, picked, onTap, onFlick, onDrag, onLift }) {
   const under = useRef(null);
   const over = useRef(null);
   const ghost = useRef(null);
@@ -54,7 +54,7 @@ export function Stage({ show, wall, world, seat, time, clock, own, picked, onTap
   const now = useRef(null);
   now.current = { show, wall, world, seat, own, picked };
 
-  const icons = show.together ? [...own, ...wall.devices, ...(wall.game?.sides ?? [])].map((one) => one.icon ?? one.thing).filter(Boolean) : wall.lamps;
+  const icons = show.together ? [...own, ...wall.devices, ...(wall.game?.sides ?? wall.game?.heroes ?? [])].map((one) => one.icon ?? one.thing).filter(Boolean) : wall.lamps;
   const wanted = [...new Set(icons)].sort().join(" ");
   useEffect(() => {
     let live = true;
@@ -88,10 +88,10 @@ export function Stage({ show, wall, world, seat, time, clock, own, picked, onTap
       }
       const t = time();
       since.current ??= t;
-      const view = { seat, own, picked, art, quiet, w, h, ripple: wall.ripple, images: images.current, since: quiet ? 0 : since.current };
+      const view = { seat, device: wall.devices[seat].id, own, picked, art, quiet, w, h, ripple: wall.ripple, images: images.current, since: quiet ? 0 : since.current };
       const place = (g) => (show.together ? aim(g, slot, dense, tall) : g.setTransform(ratio, 0, 0, ratio, 0, 0));
 
-      const key = JSON.stringify([show.id, wide, tall, ratio, seat, wall.seed, wall.devices.map((d) => [d.id, d.width, d.height, d.mm, d.lift, d.col, d.row, d.thing])]);
+      const key = JSON.stringify([show.id, wide, tall, ratio, seat, wall.seed, wall.devices.map((d) => [d.id, d.width, d.height, d.mm, d.lift, d.col, d.row, d.thing]), wall.game?.floor]);
       if (painted !== key) {
         const cells = wall.devices.map((d) => `${d.id}${d.col},${d.row}`).join();
         const moved = painted && before.show === show && before.cells !== cells && shift(before.devices, wall.devices, wall.devices[seat].id);
@@ -163,13 +163,19 @@ export function Stage({ show, wall, world, seat, time, clock, own, picked, onTap
           from.current = { id: e.pointerId, x: e.clientX };
           if (world.seats[seat]) onTap(spot(e));
         }}
+        onPointerMove={(e) => e.pointerId === from.current?.id && onDrag?.(spot(e))}
         onPointerUp={(e) => {
           if (e.pointerId !== from.current?.id) return;
+          onLift?.();
           const far = e.clientX - from.current.x;
           from.current = null;
           if (Math.abs(far) > 24) onFlick(Math.sign(far) * (Math.abs(far) > window.innerWidth * 0.4 ? 2 : 1));
         }}
-        onPointerCancel={(e) => e.pointerId === from.current?.id && (from.current = null)}
+        onPointerCancel={(e) => {
+          if (e.pointerId !== from.current?.id) return;
+          onLift?.();
+          from.current = null;
+        }}
       />
       </div>
     </>

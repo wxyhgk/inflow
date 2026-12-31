@@ -1352,6 +1352,55 @@
      ]
     ]
    ]
+  ],
+  "rogue": [
+   "rogue",
+   [
+    [
+     "阿闯",
+     [
+      "run",
+      "music",
+      "sea",
+      "pet",
+      "cook",
+      "read"
+     ]
+    ],
+    [
+     "小勇",
+     [
+      "paint",
+      "swim",
+      "family",
+      "plant",
+      "write",
+      "ski"
+     ]
+    ],
+    [
+     "大山",
+     [
+      "hike",
+      "cook",
+      "photo",
+      "train",
+      "birthday",
+      "love"
+     ]
+    ],
+    [
+     "豆豆",
+     [
+      "pet",
+      "stars",
+      "cycle",
+      "study",
+      "sea",
+      "health"
+     ]
+    ]
+   ]
   ]
  }
 }

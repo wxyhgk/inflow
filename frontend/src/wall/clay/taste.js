@@ -138,7 +138,7 @@ const BITS = {
 export const kinds = Object.keys(BITS);
 const FALLS = new Set(["flake", "leaf", "petal", "page", "confetti"]); // 往下落；其余往上飘
 
-function put(g, kind, n, x, y, k, a, turn) {
+export function bit(g, kind, n, x, y, k, a, turn) {
   if (a <= 0.02 || k <= 0.02) return;
   g.save();
   g.globalAlpha = clamp(a);
@@ -158,7 +158,7 @@ export function drift(g, kind, t, seed, { cx, cy, wide, high, count, size, a }) 
     const swing = Math.sin(q * 7 + n * 2);
     const x = cx + (((n + 0.2 + chance(seed, n * 3 + 2) * 0.6) / count) - 0.5) * wide + swing * 3 * size;
     const y = cy + (FALLS.has(kind) ? q - 0.5 : 0.5 - q) * high;
-    put(g, kind, n, x, y, size * (0.8 + chance(seed, n + 90) * 0.5), a * Math.sin(q * Math.PI) ** 0.6, swing * 0.4);
+    bit(g, kind, n, x, y, size * (0.8 + chance(seed, n + 90) * 0.5), a * Math.sin(q * Math.PI) ** 0.6, swing * 0.4);
   }
 }
 
@@ -171,7 +171,7 @@ export function shower(g, tastes, x, y, since, far, count = 22) {
   for (let n = 0; n < count; n++) {
     const a = ((n + chance(11, n) * 0.7) / count) * TAU;
     const reach = far * (0.5 + chance(23, n) * 0.7) * out;
-    put(g, tastes[n % tastes.length].bit, n, x + Math.cos(a) * reach, y + Math.sin(a) * reach * 0.8 + p * p * 12 - Math.sin(p * Math.PI) * 8, (far / 40) * (1 + chance(5, n) * 0.5), (1 - p) * 2.2, a + p * 3);
+    bit(g, tastes[n % tastes.length].bit, n, x + Math.cos(a) * reach, y + Math.sin(a) * reach * 0.8 + p * p * 12 - Math.sin(p * Math.PI) * 8, (far / 40) * (1 + chance(5, n) * 0.5), (1 - p) * 2.2, a + p * 3);
   }
 }
 

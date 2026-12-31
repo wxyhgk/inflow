@@ -60,8 +60,8 @@ const artist = (things, people) => ({
 const viewOf = (seat, things, own = []) => ({ seat, own, picked: own.length ? 0 : -1, since: 0, art: artist(things, own.length ? null : things?.everyone) });
 const together = SHOWS.filter((s) => s.together && !s.live);
 
-test("六种玩法都登记了，不认识的当成长画面", () => {
-  assert.deepEqual(SHOWS.map((s) => s.id), ["walk", "heart", "train", "table", "ring", "five"]);
+test("七种玩法都登记了，不认识的当成长画面", () => {
+  assert.deepEqual(SHOWS.map((s) => s.id), ["walk", "heart", "train", "table", "ring", "five", "rogue"]);
   assert.equal(showOf("没有").id, "walk");
   assert.equal(new Set(TINTS).size, 8);
 });

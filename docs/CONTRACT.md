@@ -166,6 +166,7 @@ wall：`{code, seed, epoch, lamps:[图标], devices:[{id,name,width,height,mm,li
 - `POST …/spin {by}` → 204，圆桌转几格；`spins:[{by, at}]`。
 - 中途有人加入就回到等人点的时候，点过的还算数。`POST …/arranging {on:false}` 是不等了先开始，也是重播。
 - 五子棋：`game = {sides:[{id,tint,thing}], stones:[{c,r,at}], won:{side,cells,at}|null, rounds}`。`POST …/stones {c,r,n}` 下第 n 手（n 对不上就当没点），`DELETE …/stones/last` 悔棋。棋子归轮到的那一方，不看是哪块屏点的。
+- 一起闯：`game = {floor, phase: map|play|pick|over, heroes, foes, rocks, hearts, door, fx, over, moves}`，规则在 `services/rogue.py`（公开网页的同一套在 `frontend/demo/rogue.js`，改了要一起改）。`phase=map` 时由画面 `POST …/floor {screens:[{id,cells}]}` 说哪块屏有哪些格子，先到的算数；`POST …/devices/{id}/step {right,up}` 只能动自己那块屏的小人；`POST …/devices/{id}/pick {perk}` 三选一。中途来的人直接加入，走的人退出。
 - `GET /api/walls/nearby` → `{walls:[{code, show, tints}]}`，正等人进来的、自己或已连接的人开的。
 - 网页地址 `#/wall/四位数` 直接加入，二维码里就是它。加一种玩法见 `frontend/src/wall/shows/index.js`。分开后留下的记在浏览器的 `lifelist.met`，没有存进数据库。
 

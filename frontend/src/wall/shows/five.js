@@ -1,61 +1,20 @@
 import { alpha, C, clamp, dark, lit, mix, TINTS } from "../clay/colors.js";
 import { ground, hop, path, pop, ring, sea } from "../clay/land.js";
 import { shower, tasteOf } from "../clay/taste.js";
-import { GAP } from "../world.js";
 import { spring } from "./feel.js";
+import { CELL, grid } from "./grid.js";
 import { act, cast, furnish, plan } from "./plan.js";
 
 // 五子棋：一张棋盘横跨所有屏，格子隔着边框也接着数。每人的棋子是自己带来的那件事。
 // 规则在后端 five.py：格子只有编号 (c, r)，这里算它在哪块屏上。
-const CELL = 8.8; // 一格多少毫米：手指点得准
-const [ABOVE, BELOW] = [108, 58]; // 上面和下面让出多少像素给按钮
 const AFTER = 6; // 赢了以后庆祝几秒再开下一局
 const WOOD = "#ffd89b";
-
-// 几段区间并起来，每一段里均匀排线。from 是从小的那头排还是从大的那头排
-function lines(spans, up) {
-  const merged = [];
-  for (const [a, b] of [...spans].sort((one, two) => one[0] - two[0])) {
-    if (merged.length && a <= merged.at(-1)[1]) merged.at(-1)[1] = Math.max(merged.at(-1)[1], b);
-    else merged.push([a, b]);
-  }
-  const found = merged.flatMap(([a, b]) => {
-    const n = Math.max(1, Math.floor((b - a) / CELL));
-    const edge = up ? CELL / 2 : (b - a - (n - 1) * CELL) / 2;
-    return Array.from({ length: n }, (_, i) => (up ? b - edge - (n - 1 - i) * CELL : a + edge + i * CELL));
-  });
-  // 从下往上数：手机浏览器的地址栏收起来时，只在上面多出几行，下过的子不动
-  return up ? found.reverse() : found;
-}
 
 export function world(wall) {
   const p = plan(wall);
   furnish(p, [6 * p.size]); // 还在挑棋子的时候，自己的楼站在棋盘上
-  const { seats } = p;
-  for (const [i, s] of seats.entries()) {
-    const { mm } = wall.devices[i];
-    const [high, low] = [s.top + ABOVE * mm, s.foot - BELOW * mm];
-    s.play = high < low - CELL ? [high, low] : [s.top, s.foot];
-  }
-  const xs = lines(seats.map((s) => [s.x, s.x + s.width]), false);
-  const ys = lines(seats.map((s) => s.play), true);
-  const cells = new Map();
-  xs.forEach((x, c) => ys.forEach((y, r) => {
-    const s = seats.find((q) => x > q.x + CELL * 0.3 && x < q.x + q.width - CELL * 0.3 && y > q.play[0] && y < q.play[1]);
-    if (s) cells.set(`${c} ${r}`, { c, r, x, y, seat: s.i });
-  }));
-  const board = seats.map((s) => {
-    const mine = [...cells.values()].filter((q) => q.seat === s.i);
-    const { left, right, up, down } = s.beside;
-    if (!mine.length) return null;
-    const [x0, x1, y0, y1] = [
-      left ? s.x - GAP / 2 - 1 : Math.min(...mine.map((q) => q.x)) - CELL * 0.62, right ? s.x + s.width + GAP / 2 + 1 : Math.max(...mine.map((q) => q.x)) + CELL * 0.62,
-      up ? s.top - GAP / 2 - 1 : Math.min(...mine.map((q) => q.y)) - CELL * 0.75, down ? s.foot + GAP / 2 + 1 : Math.max(...mine.map((q) => q.y)) + CELL * 0.75,
-    ];
-    return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-  }).filter(Boolean);
   const { game } = wall;
-  return { ...p, cells, board, game, rest: game?.won ? (game.won.at - wall.epoch) / 1000 + AFTER : Infinity };
+  return { ...p, ...grid(p, wall), game, rest: game?.won ? (game.won.at - wall.epoch) / 1000 + AFTER : Infinity };
 }
 
 // 点在 (x, y)：离哪个空格最近。太偏或者有子了就不算
@@ -84,7 +43,7 @@ export function back(g, p) {
   g.stroke();
 }
 
-function token(g, x, y, k, squash, { tint, thing }, images) {
+export function token(g, x, y, k, squash, { tint, thing }, images) {
   if (k <= 0.02) return;
   const color = TINTS[tint % TINTS.length];
   const R = CELL * 0.46 * k;

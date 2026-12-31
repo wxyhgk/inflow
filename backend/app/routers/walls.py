@@ -42,7 +42,7 @@ class ScreenIn(BaseModel):
     lift: Lift = 0
 
 
-Show = Literal["walk", "heart", "train", "table", "ring", "five"]
+Show = Literal["walk", "heart", "train", "table", "ring", "five", "rogue"]
 
 
 class CreateIn(ScreenIn):
@@ -69,6 +69,27 @@ class StoneIn(BaseModel):
     c: Annotated[int, Field(ge=0, le=400)]
     r: Annotated[int, Field(ge=0, le=400)]
     n: Annotated[int, Field(ge=0, le=1000)]  # 第几手：两个人同时点时只算先到的
+
+
+Cell = tuple[Annotated[int, Field(ge=0, le=400)], Annotated[int, Field(ge=0, le=400)]]
+
+
+class CellsIn(BaseModel):
+    id: Annotated[str, Field(max_length=32)]
+    cells: Annotated[list[Cell], Field(max_length=700)]
+
+
+class FloorIn(BaseModel):
+    screens: Annotated[list[CellsIn], Field(min_length=1, max_length=8)]
+
+
+class StepIn(BaseModel):
+    right: Annotated[int, Field(ge=-400, le=400)]
+    up: Annotated[int, Field(ge=-400, le=400)]
+
+
+class PickIn(BaseModel):
+    perk: Annotated[str, Field(max_length=12)]
 
 
 class AdjustIn(BaseModel):
@@ -183,6 +204,21 @@ def stone(code: Code, body: StoneIn, user_id: Me):
 @router.delete("/walls/{code}/stones/last")
 def take_stone(code: Code, user_id: Me):
     return walls.take_stone(user_id, code)
+
+
+@router.post("/walls/{code}/floor")
+def lay(code: Code, body: FloorIn, user_id: Me):
+    return walls.lay(user_id, code, [s.model_dump() for s in body.screens])
+
+
+@router.post("/walls/{code}/devices/{device_id}/step", status_code=204)
+def step(code: Code, device_id: str, body: StepIn, user_id: Me):
+    walls.step(user_id, code, device_id, body.right, body.up)
+
+
+@router.post("/walls/{code}/devices/{device_id}/pick")
+def pick(code: Code, device_id: str, body: PickIn, user_id: Me):
+    return walls.pick(user_id, code, device_id, body.perk)
 
 
 @router.delete("/walls/{code}/devices/{device_id}", status_code=204)

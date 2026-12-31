@@ -35,6 +35,12 @@ CASTS: dict[str, tuple[str, list[tuple[str, list[str]]]]] = {
         ("小棋", ["run", "paint", "hike", "plant", "swim", "camp"]),
         ("老谱", ["read", "train", "city", "cook", "write", "sea"]),
     ]),
+    "rogue": ("rogue", [
+        ("阿闯", ["run", "music", "sea", "pet", "cook", "read"]),
+        ("小勇", ["paint", "swim", "family", "plant", "write", "ski"]),
+        ("大山", ["hike", "cook", "photo", "train", "birthday", "love"]),
+        ("豆豆", ["pet", "stars", "cycle", "study", "sea", "health"]),
+    ]),
 }
 MOST_PASSES = 400
 

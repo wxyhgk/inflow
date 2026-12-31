@@ -1,5 +1,6 @@
 // 拼屏在浏览器里的替身：规则照 backend/app/services/{walls,places,shows}.py，只留演示用得到的。
 // 几块「手机」是同一个页面里的几个小窗，共用最外层窗口里的这一份。
+import * as rogue from "./rogue.js";
 import seed from "./seed.json";
 
 const SIDES = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
@@ -31,7 +32,9 @@ const inOrder = (wall) => [...wall.devices].sort((a, b) => a.row - b.row || a.co
 function view(wall) {
   const devices = inOrder(wall);
   const people = [...new Set(devices.map((d) => d.user))];
-  const { code, seed: grain, epoch, lamps, arranging, ripple, show, host, spins, ordered, game } = wall;
+  const { code, seed: grain, epoch, lamps, arranging, ripple, show, host, spins, ordered } = wall;
+  const { cells, seq, ...shown } = wall.game ?? {};
+  const game = wall.game && shown;
   return {
     code, seed: grain, epoch, lamps, arranging, ripple, show, host, spins, ordered, game,
     devices: devices.map(({ user, hear, ...d }) => ({ ...d, who: people.indexOf(user) })),
@@ -48,8 +51,9 @@ function start(wall, wait) {
 }
 // 五子棋：规则照 backend/app/services/five.py
 function deal(wall) {
-  if (wall.show !== "five") return void (wall.game = null);
   const here = inOrder(wall);
+  if (wall.show === "rogue") return void (wall.game = rogue.deal(here));
+  if (wall.show !== "five") return void (wall.game = null);
   let sides = here.filter((d, i) => here.findIndex((o) => o.user === d.user) === i);
   if (sides.length < 2) sides = here;
   sides = sides.map(({ id, tint, thing }) => ({ id, tint, thing }));
@@ -105,7 +109,8 @@ function enter(wall, user, { name, width, height, mm, lift = 0 }) {
   if (last) put(wall, device, last, "right");
   else wall.host = device.id;
   if (wall.show !== "walk" && !wall.arranging) Object.assign(device, { thing: "sprout", called: now() });
-  if (wall.game && !wall.game.stones.length) deal(wall);
+  if (wall.show === "rogue" && wall.game) rogue.join(wall.game, device, now());
+  else if (wall.game && !wall.game.stones.length) deal(wall);
   return device;
 }
 function open(user, screen, show, icons) {
@@ -141,7 +146,8 @@ function enterShow(kind, { key, was, ...screen }, me, mine) {
   const from = self ? 0 : wall.seed % icons.length;
   const turned = [...icons.slice(from), ...icons.slice(0, from)];
   Object.assign(device, { thing: turned.find((icon) => !wall.devices.some((d) => d.thing === icon)) ?? turned[0], called: now() + AHEAD });
-  if (!wall.game?.stones.length || wall.game.won) start(wall, AFTER); // 棋下到一半就不重来
+  const busy = kind === "rogue" ? wall.game?.moves && !wall.game.over : wall.game?.stones?.length && !wall.game.won;
+  if (!busy) start(wall, AFTER); // 棋下到一半就不重来
   const pass = token();
   passes.set(pass, user);
   return made(wall, device, { key: pass, name });
@@ -177,6 +183,11 @@ export function handle(method, path, body, me, mine) {
       const things = thingsOf(user, mine);
       return { things: things.filter((t, i) => things.findIndex((o) => o.icon === t.icon) === i).slice(0, 7) };
     }
+    if (act === "step" || act === "pick") {
+      if (wall.show !== "rogue" || !wall.game || wall.arranging) return null;
+      if (act === "step") rogue.step(wall.game, id, body.right, body.up, now() + 30);
+      else rogue.pick(wall.game, id, body.perk, now());
+    }
     if (act === "beside") {
       put(wall, device, own(wall, body.to), body.side);
       wall.ordered = true;
@@ -188,12 +199,13 @@ export function handle(method, path, body, me, mine) {
     if (act === "bring" && method === "DELETE") Object.assign(device, { thing: null, called: null });
     else if (act === "bring") {
       Object.assign(device, { thing: thingsOf(user, mine).find((t) => t.id === body.item_id)?.icon ?? "sprout", called: now() + AHEAD });
-      for (const side of wall.game?.sides ?? []) if (side.id === id) side.thing = device.thing;
+      for (const side of wall.game?.sides ?? wall.game?.heroes ?? []) if (side.id === id) side.thing = device.thing;
       if (wall.show !== "walk" && wall.arranging && wall.devices.length > 1 && wall.devices.every((d) => d.called)) start(wall, AFTER);
     }
     return tell(wall);
   }
-  if (what === "stones" && wall.game && !wall.arranging) {
+  if (what === "floor" && wall.show === "rogue" && wall.game) rogue.lay(wall.game, body.screens, now() + AHEAD);
+  if (what === "stones" && wall.show === "five" && wall.game && !wall.arranging) {
     if (method === "DELETE") Object.assign(wall.game, { won: null, stones: wall.game.stones.slice(0, -1) });
     else placeStone(wall.game, body);
   }
@@ -213,6 +225,7 @@ export function handle(method, path, body, me, mine) {
 
 function gone(wall, device) {
   wall.devices = wall.devices.filter((d) => d !== device);
+  if (wall.show === "rogue" && wall.game) rogue.drop(wall.game, device.id, now());
   if (!wall.devices.length) return walls.delete(wall.code);
   tidy(wall.devices);
   if (wall.host === device.id) wall.host = inOrder(wall)[0].id;

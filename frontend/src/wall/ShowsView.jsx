@@ -9,6 +9,7 @@ export const DEMOS = [
   { id: "family", name: "家人", sign: "table" },
   { id: "friends", name: "朋友", sign: "ring" },
   { id: "five", name: "五子棋", sign: "five" },
+  { id: "rogue", name: "一起闯", sign: "rogue" },
 ];
 
 // 局域网的 http 页面里没有剪贴板接口，用老办法
