@@ -19,6 +19,7 @@ import { curve, isStill } from "../motion/index.js";
 import { Stage } from "../stage/stage.js";
 import Looks from "./Looks.jsx";
 import { useMicDoor } from "./micDoor.js";
+import { blockTouchMenu, slidOff } from "./press.js";
 import "./home.css";
 
 const SHORT = 400; // 按住不到这么多毫秒，不算说话
@@ -51,6 +52,8 @@ export default function HomeView() {
   const [hearing, setHearing] = useState(false); // 说完了，正在听写
   const [typing, setTyping] = useState(false);
   const micDoor = useMicDoor();
+  const finger = useRef(null); // 按着圆球的那根手指，别的手指不算
+  const [away, setAway] = useState(false); // 滑出圆球了，松开就不记
   const [asking, setAsking] = useState(false); // 正在问要不要去能用麦克风的入口
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
@@ -62,6 +65,7 @@ export default function HomeView() {
   const [level, setLevel] = useState(1); // 自己有几个停靠点的形式：停在第几个
   const [open, setOpen] = useState(null); // 点开的那件事的 id
   const lit = useRef(null); // 刚在这一页点亮的那件事的 id
+  const last = useRef({ made: [], again: null }); // 这一回新记下的，和从「想做」改成「做到」的，点错了能撤回
   const { data, error, reload } = useLoad(async () => {
     const { year } = await api.regrets();
     const { items } = await api.listItems();
@@ -166,6 +170,7 @@ export default function HomeView() {
     stage.current.release(show);
     try {
       const item = await api.createItem({ title, status: "done" });
+      last.current.made.push(item.id);
       stage.current.saved(show, item.id);
       setGrown({ ...show });
       bump();
@@ -192,6 +197,7 @@ export default function HomeView() {
     setSupport(null);
     try {
       lit.current = (await api.createItem({ title, status: "open" })).id;
+      last.current.made.push(lit.current);
       bump();
       if (!form.spare) toast("记下了");
     } catch (failure) {
@@ -200,10 +206,31 @@ export default function HomeView() {
     setSaving(false);
   }
 
+  // 听错了、点错了：新记的拿掉，改成「做到」的改回去
+  async function takeBack() {
+    setSaving(true);
+    const { made, again } = last.current;
+    try {
+      while (made.length) {
+        await api.deleteItem(made.at(-1));
+        made.pop();
+      }
+      if (again) await api.updateItem(again, { status: "open" });
+      last.current.again = null;
+      lit.current = null;
+      setGrown(null);
+    } catch (failure) {
+      toast(failure.message, "error");
+    }
+    bump();
+    setSaving(false);
+  }
+
   function write(done) {
     const title = draft.trim();
     if (!title || saving) return;
     setDraft("");
+    last.current = { made: [], again: null };
     if (!done) return hope(wishOf(title) ?? title);
     stage.current.hold(title.length);
     stage.current.hear(title);
@@ -243,6 +270,13 @@ export default function HomeView() {
       stage.current.level = loud;
       pulse(loud * 0.2);
     }, BEAT);
+  }
+
+  function release(event, cancelled) {
+    if (event.pointerId !== finger.current) return;
+    finger.current = null;
+    setAway(false);
+    lift(cancelled || slidOff(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY));
   }
 
   function stop() {
@@ -293,7 +327,8 @@ export default function HomeView() {
       setDraft(text.slice(0, LONG));
       return writeInstead();
     }
-    for (const one of more) await api.createItem({ title: one.title, status: one.done ? "done" : "open" });
+    last.current = { made: [], again: null };
+    for (const one of more) last.current.made.push((await api.createItem({ title: one.title, status: one.done ? "done" : "open" })).id);
     if (!first.done) return hope(first.title);
     stage.current.hold(first.title.length);
     stage.current.hear(first.title);
@@ -320,7 +355,7 @@ export default function HomeView() {
   const isPressKey = (event) => event.key === " " || event.key === "Enter";
 
   return (
-    <div className="tree" data-typing={typing} data-holding={holding} data-playing={playing} data-farewell={farewell} data-land={Boolean(form.sky)} data-close={close}>
+    <div className="tree" onContextMenu={blockTouchMenu} data-typing={typing} data-holding={holding} data-playing={playing} data-farewell={farewell} data-land={Boolean(form.sky)} data-close={close}>
       {form.sky && <Weather />}
       <canvas
         ref={canvas}
@@ -352,7 +387,10 @@ export default function HomeView() {
           items={data?.items}
           busy={holding || hearing || playing}
           resting={rest}
-          onLit={(id) => (lit.current = id)}
+          onLit={(id) => {
+            lit.current = id;
+            last.current = { made: [], again: id };
+          }}
         />
       </div>
       {close && !talking && (
@@ -417,28 +455,39 @@ export default function HomeView() {
           )}
         </div>
         {farewell && (
-          <Button
-            autoFocus
-            variant="primary"
-            onClick={() => {
-              setGrown(null);
-              setRest(true);
-            }}
-          >
-            好了
-          </Button>
+          <div className="tree-done">
+            {(last.current.made.length > 0 || last.current.again) && (
+              <Button busy={saving} onClick={takeBack}>
+                撤回
+              </Button>
+            )}
+            <Button
+              autoFocus
+              variant="primary"
+              disabled={saving}
+              onClick={() => {
+                setGrown(null);
+                setRest(true);
+              }}
+            >
+              好了
+            </Button>
+          </div>
         )}
         <button
           type="button"
           className="tree-press"
           aria-label={canRecord() || micDoor ? "按住说一件事" : "写一件事"}
           onPointerDown={(e) => {
-            if (e.button) return;
+            if (e.button || (finger.current !== null && talk.current)) return;
+            setAway(false);
+            finger.current = e.pointerId;
             e.currentTarget.setPointerCapture(e.pointerId);
             press();
           }}
-          onPointerUp={() => lift(false)}
-          onPointerCancel={() => lift(true)}
+          onPointerMove={(e) => e.pointerId === finger.current && setAway(slidOff(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY))}
+          onPointerUp={(e) => release(e, false)}
+          onPointerCancel={(e) => release(e, true)}
           onBlur={() => lift(true)}
           onContextMenu={(e) => e.preventDefault()}
           onKeyDown={(e) => {
@@ -482,7 +531,7 @@ export default function HomeView() {
           </form>
         ) : (
           <p className="tree-hint">
-            {holding ? form.grow : hearing ? "正在听" : canRecord() || micDoor ? "按住说" : "点一下，写下来"}
+            {holding ? (away ? "松手就不记" : `${form.grow}，滑开取消`) : hearing ? "正在听" : canRecord() || micDoor ? "按住说" : "点一下，写下来"}
             <button type="button" onClick={() => setTyping(true)}>
               自己写
             </button>
@@ -519,10 +568,7 @@ export default function HomeView() {
         body="手机会提醒「不是私密连接」：证书是现场这台电脑自己签的。苹果点「显示详细信息」「访问此网站」，安卓点「高级」「继续前往」，再允许麦克风。"
         confirmLabel="去打开"
         onConfirm={() => window.location.assign(micDoor)}
-        onCancel={() => {
-          setAsking(false);
-          setTyping(true);
-        }}
+        onCancel={() => setAsking(false)}
       />
     </div>
   );

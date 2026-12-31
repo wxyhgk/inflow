@@ -146,14 +146,17 @@ export function Stage({ show, wall, world, seat, time, clock, own, picked, onTap
         role="img"
         aria-label={show.label}
         onPointerDown={(e) => {
-          from.current = e.clientX;
+          if (from.current && from.current.id !== e.pointerId) return; // 已经有一根手指了，手掌碰到的不算
+          from.current = { id: e.pointerId, x: e.clientX };
           if (world.seats[seat]) onTap(spot(e));
         }}
         onPointerUp={(e) => {
-          const far = e.clientX - (from.current ?? e.clientX);
+          if (e.pointerId !== from.current?.id) return;
+          const far = e.clientX - from.current.x;
           from.current = null;
           if (Math.abs(far) > 24) onFlick(Math.sign(far) * (Math.abs(far) > window.innerWidth * 0.4 ? 2 : 1));
         }}
+        onPointerCancel={(e) => e.pointerId === from.current?.id && (from.current = null)}
       />
       </div>
     </>

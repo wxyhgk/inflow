@@ -14,6 +14,7 @@ import "./wall.css";
 
 const SEEDLING = [{ id: null, icon: "sprout" }]; // 一件都还没做成，也有一座小房子可以点
 const AGAIN = 5000; // 演示演完停多久再来一遍
+const HOWTO = 9000; // 怎么摆，说这么久
 const REACH = 13; // 点偏多少毫米以内还算点到
 
 // 自己能带的几件，只有自己这块屏知道
@@ -42,6 +43,20 @@ function useDone({ show, wall, world, seat, time, clock, demo }) {
     return () => clearTimeout(timer);
   }, [playing, wall.epoch, world, seat, clock]);
   return playing && done === wall.epoch;
+}
+
+// 演示里的人没用过：告诉他自己是几号、怎么摆。来了人或换了位置就再说一次
+function useHowTo(wall, seat, demo) {
+  const many = wall.devices.length;
+  const [told, setTold] = useState(null);
+  const now = `${many} ${seat}`;
+  useEffect(() => {
+    const timer = setTimeout(() => setTold(now), HOWTO);
+    return () => clearTimeout(timer);
+  }, [now]);
+  if (!demo || seat < 0 || window.top !== window) return null; // 嵌在公开网页里的几台已经摆好了
+  if (many === 1) return "再来一台手机";
+  return told === now || wall.devices.some((d) => d.row !== wall.devices[0].row) ? null : `你是 ${seat + 1} 号，从左到右挨着放`;
 }
 
 function Picker({ wall, act }) {
@@ -81,6 +96,7 @@ function Wall({ session, wall, act, leave, time, clock, fresh, demo }) {
   const mine = own.findIndex((one) => one.id === chosen && one.icon === me.thing);
   const picked = me.thing ? (mine >= 0 ? mine : own.findIndex((one) => one.icon === me.thing)) : -1;
   const calling = show.together && wall.arranging;
+  const howTo = useHowTo(wall, seat, demo);
 
   function tap({ x, y }) {
     setMapping(false);
@@ -108,7 +124,8 @@ function Wall({ session, wall, act, leave, time, clock, fresh, demo }) {
       />
       <div className="wall-top">
         {wall.devices.length > 1 && <Map wall={wall} id={id} act={act} open={mapping} setOpen={setMapping} />}
-        {calling && !panel && !me.called && (
+        {howTo && !panel && !mapping && <p className="wall-seat" aria-live="polite">{howTo}</p>}
+        {!demo && calling && !panel && !me.called && (
           <p className="wall-seat" aria-live="polite">{wall.ordered || mapping ? "点一座楼" : "从左到右，点一座楼"}</p>
         )}
       </div>

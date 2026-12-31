@@ -25,6 +25,8 @@ html {
   /* 画布出现之前，或没有 WebGL 时看到的静态背景。写在 html 上：写在 body 上会盖住画布。 */
   background: var(--backdrop-still) fixed var(--night);
   -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none; /* 往下一拉不刷新 */
+  touch-action: manipulation; /* 连点两下不放大，双指缩放照常 */
 }
 
 body {

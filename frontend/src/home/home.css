@@ -243,6 +243,11 @@
   display: none;
 }
 
+.tree-done {
+  display: flex;
+  gap: 12px;
+}
+
 .tree-type-done {
   display: flex;
   justify-content: center;
@@ -402,4 +407,24 @@
     left: var(--edge);
     transform: none;
   }
+}
+
+/* 防误触：长按不选字、不弹菜单；按着圆球时，别处都点不动 */
+.tree {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.tree :is(input, textarea) {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.app:has(.tree[data-holding="true"]) * {
+  pointer-events: none;
+}
+
+.app .tree[data-holding="true"] .tree-press {
+  pointer-events: auto;
 }
