@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>inflow · 手机放在一起</title>
+<!-- 数据全部虚构。画面只由时间决定：地址后面加 #s=0&t=4.2 会停在那一刻（s：0 情侣 1 家人 2 朋友）。 -->
+<style>
+  /* 颜色取自 frontend/src/themes/sunny/tokens.css */
+  :root {
+    --ink: #17305c; --solid: #ffffff; --glow: #ffc928; --on-glow: #2a2206; --round-pill: 26px;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #f4f9ff; -webkit-tap-highlight-color: transparent; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+  .pick {
+    position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    display: flex; gap: 4px; padding: 4px; border-radius: var(--round-pill); background: var(--solid);
+  }
+  .pick button {
+    min-height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: transparent; color: var(--ink);
+    font: 600 15px var(--sans); white-space: nowrap; cursor: pointer; transition: transform .16s;
+  }
+  .pick button[aria-pressed="true"] { background: var(--glow); color: var(--on-glow); }
+  .pick button:active { transform: scale(.92); }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+</style>
+<canvas role="img"></canvas>
+<div class="pick" role="group" aria-label="重播">
+  <button type="button">情侣</button><button type="button">家人</button><button type="button">朋友</button>
+</div>
+<script>
+"use strict";
+// 单位都是毫米。每台手机只画自己那一块：各自裁切、各自算位置，和真的用起来一样。
+const C = {
+  pink: "#ff7fa0", blue: "#4bb4ff", gold: "#ffc928", hot: "#ffdb6b", orange: "#ff8a3d", green: "#3ccb7f",
+  white: "#fffaf0", ink: "#17305c", bezel: "#0a0c16",
+  sand: "#ffebbd", wet: "#f2cd92", grass: "#a8e378", leaf: "#43c07b", pine: "#2c9a72", trunk: "#8d5f46", road: "#f6e6cb",
+};
+const TAU = Math.PI * 2;
+
+// ---------- 小工具 ----------
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const mixn = (a, b, t) => a + (b - a) * t;
+const inOut = (t) => (t = clamp(t), t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+const out = (t) => 1 - (1 - clamp(t)) ** 3;
+// 和 themes/dopamine/motion.js 同一种弹簧：grow 140/11，morph 195/17
+function spring(t, stiffness = 140, damping = 11) {
+  if (t <= 0) return 0;
+  const w = Math.sqrt(stiffness), z = damping / (2 * w), d = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * t) * (Math.cos(d * t) + (z * w / d) * Math.sin(d * t));
+}
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const [p, q] = [rgb(a), rgb(b)]; return "#" + p.map((v, i) => Math.round(v + (q[i] - v) * clamp(t)).toString(16).padStart(2, "0")).join(""); };
+const lit = (c, k) => (k > 0 ? mix(c, "#ffffff", k) : mix(c, "#4a3a86", -k));
+const alpha = (c, a) => `rgba(${rgb(c).join()},${clamp(a)})`;
+const dice = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+const arc = (p, high) => Math.sin(clamp(p) * Math.PI) * high; // 抛起来的弧线
+
+const canvas = document.querySelector("canvas");
+const g = canvas.getContext("2d");
+let W, H, D;
+
+// ---------- 黏土小物：只画一次，存成图。造型沿用情侣、家人、朋友三份样片 ----------
+const TILT = 0.62, RISE = 0.8, U = 110, BOX = [3, 2.6], BASE = [1.5, 2];
+const MM = 19; // 一格是多少毫米
+const at = (x, y, z = 0) => [BASE[0] * U + x * U, BASE[1] * U + y * U * TILT - z * U * RISE];
+function poly(c, points, fill) {
+  c.beginPath(); points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = fill; c.fill();
+}
+function shadow(c, x, y, r, a = .2) {
+  const [px, py] = at(x + r * .4, y + r * .12);
+  c.fillStyle = `rgba(38,30,96,${a})`; c.beginPath(); c.ellipse(px, py, r * U * 1.15, r * U * TILT * .95, 0, 0, 7); c.fill();
+}
+function ball(c, x, y, z, r, color) {
+  const [px, py] = at(x, y, z), R = r * U, f = c.createRadialGradient(px - R * .4, py - R * .45, R * .1, px, py, R * 1.05);
+  f.addColorStop(0, lit(color, .38)); f.addColorStop(.5, color); f.addColorStop(1, lit(color, -.32));
+  c.fillStyle = f; c.beginPath(); c.arc(px, py, R, 0, 7); c.fill();
+}
+function lathe(c, x, y, rows, color) {
+  for (let i = 1; i < rows.length; i++) {
+    const [[r0, z0], [r1, z1]] = [rows[i - 1], rows[i]], [bx, by] = at(x, y, z0), [tx, ty] = at(x, y, z1), wide = Math.max(r0, r1, .001) * U;
+    const f = c.createLinearGradient(bx - wide, 0, bx + wide, 0);
+    f.addColorStop(0, lit(color, .1)); f.addColorStop(.3, lit(color, .3)); f.addColorStop(.62, color); f.addColorStop(1, lit(color, -.34));
+    c.fillStyle = f; c.beginPath(); c.ellipse(bx, by, r0 * U, r0 * U * TILT, 0, 0, Math.PI); c.lineTo(tx - r1 * U, ty);
+    c.ellipse(tx, ty, r1 * U, r1 * U * TILT, 0, Math.PI, TAU); c.closePath(); c.fill();
+  }
+  const [r, z] = rows.at(-1);
+  if (r > .02) { const [px, py] = at(x, y, z); c.fillStyle = lit(color, .34); c.beginPath(); c.ellipse(px, py, r * U, r * U * TILT, 0, 0, 7); c.fill(); }
+}
+function house(c, wall, roof) {
+  const [w, d, h, top, yaw] = [.32, .26, .44, .32, .5], [k, s] = [Math.cos(yaw), Math.sin(yaw)];
+  const corners = (a, b) => [[-a, -b], [a, -b], [a, b], [-a, b]].map(([p, q]) => [p * k - q * s, p * s + q * k]);
+  const faces = (pts) => pts.map((p, i) => {
+    const q = pts[(i + 1) % 4], long = Math.hypot(q[0] - p[0], q[1] - p[1]), n = [(q[1] - p[1]) / long, (p[0] - q[0]) / long];
+    return { p, q, n, tone: .14 + (n[0] * -.62 + n[1] * .45) * .34 };
+  }).filter(({ n }) => n[1] > .01);
+  shadow(c, 0, 0, .42);
+  for (const { p, q, tone } of faces(corners(w, d))) {
+    poly(c, [at(...p), at(...q), at(...q, h), at(...p, h)], lit(wall, tone - .1));
+    const on = (u, z) => at(p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u, z);
+    poly(c, [on(.2, h * .42), on(.42, h * .42), on(.42, h * .78), on(.2, h * .78)], "#a5ddf5");
+    poly(c, [on(.6, 0), on(.82, 0), on(.82, h * .62), on(.6, h * .62)], lit(roof, -.1));
+  }
+  c.lineJoin = "round"; c.lineWidth = .05 * U;
+  for (const { p, q, tone } of faces(corners(w * 1.22, d * 1.26))) {
+    c.strokeStyle = lit(roof, tone); poly(c, [at(...p, h), at(...q, h), at(0, 0, h + top)], lit(roof, tone)); c.stroke();
+  }
+}
+const THINGS = {
+  red: (c) => house(c, C.white, "#ff6f61"),
+  mint: (c) => house(c, "#ffd566", "#2fae7c"),
+  sky: (c) => house(c, "#8fcbff", C.orange),
+  rose: (c) => house(c, "#ffc2d4", "#4a86f0"),
+  tower(c) {
+    shadow(c, 0, 0, .34); lathe(c, 0, 0, [[.27, 0], [.23, .85]], C.white); lathe(c, 0, 0, [[.29, .85], [.29, .95]], C.white); lathe(c, 0, 0, [[.31, .95], [.02, 1.45]], "#4a86f0");
+    for (const z of [.3, .62]) { const [px, py] = at(-.03, .22, z); c.fillStyle = "#4a86f0"; c.beginPath(); c.roundRect(px - .05 * U, py - .09 * U, .1 * U, .15 * U, .05 * U); c.fill(); }
+    ball(c, 0, 0, 1.47, .055, C.gold);
+  },
+  peak(c) { shadow(c, 0, 0, .72, .16); lathe(c, .42, .12, [[.4, 0], [.03, .72]], "#8f8fb0"); lathe(c, -.1, 0, [[.62, 0], [.22, .9]], "#a7a5c6"); lathe(c, -.1, 0, [[.23, .88], [.02, 1.24]], "#ffffff"); },
+  tree(c) { shadow(c, 0, 0, .3); lathe(c, 0, 0, [[.05, 0], [.04, .3]], C.trunk); ball(c, 0, 0, .5, .28, C.leaf); ball(c, .16, .05, .38, .17, "#7ed36f"); },
+  bloom(c) { shadow(c, 0, 0, .36); lathe(c, 0, 0, [[.06, 0], [.045, .34]], C.trunk); ball(c, -.14, 0, .52, .24, "#ff86ab"); ball(c, .1, 0, .62, .3, "#ff9dbb"); ball(c, .2, .05, .43, .18, "#ffc2d4"); },
+  autumn(c) { shadow(c, 0, 0, .38); lathe(c, 0, 0, [[.06, 0], [.045, .34]], C.trunk); ball(c, 0, 0, .62, .33, C.orange); ball(c, .22, .04, .46, .2, "#ffc23b"); },
+  pine(c) { shadow(c, 0, 0, .26); lathe(c, 0, 0, [[.05, 0], [.05, .16]], C.trunk); for (const [r, z] of [[.28, .14], [.22, .36], [.15, .57]]) lathe(c, 0, 0, [[r, z], [.02, z + .36]], C.pine); },
+  palm(c) {
+    shadow(c, 0, 0, .3); lathe(c, 0, 0, [[.06, 0], [.04, .8]], "#b9794a");
+    const [px, py] = at(0, 0, .82);
+    for (let i = 0; i < 7; i++) {
+      const a = i * .9 + .2, [dx, dy] = [Math.cos(a) * .5 * U, Math.sin(a) * .27 * U];
+      c.fillStyle = lit("#2fb887", dy < 0 ? -.12 : .1 - .05 * (i % 3)); c.beginPath(); c.moveTo(px, py);
+      c.quadraticCurveTo(px + dx * .5 - dy * .3, py + dy * .5 - .26 * U, px + dx, py + dy + .06 * U);
+      c.quadraticCurveTo(px + dx * .5 + dy * .3, py + dy * .5 - .02 * U, px, py); c.fill();
+    }
+    ball(c, 0, .05, .77, .06, C.orange);
+  },
+  tent(c) {
+    const k = 1.3; shadow(c, 0, 0, .42);
+    poly(c, [at(-.34 * k, .2 * k), at(.16 * k, .26 * k), at(0, 0, .5 * k)], lit(C.orange, .12));
+    poly(c, [at(.16 * k, .26 * k), at(.36 * k, -.06 * k), at(0, 0, .5 * k)], lit(C.orange, -.22));
+    poly(c, [at(-.15 * k, .222 * k), at(.02 * k, .243 * k), at(0, 0, .34 * k)], "#8a3d2e");
+  },
+  wheel(c) {
+    shadow(c, 0, 0, .4); const [px, py] = at(0, 0, .72), R = .5 * U;
+    c.lineCap = "round"; c.strokeStyle = C.white; c.lineWidth = .07 * U;
+    for (const s of [-1, 1]) { const [qx, qy] = at(s * .26, .04); c.beginPath(); c.moveTo(px, py); c.lineTo(qx, qy); c.stroke(); }
+    c.strokeStyle = C.pink; c.lineWidth = .075 * U; c.beginPath(); c.arc(px, py, R, 0, 7); c.stroke();
+    c.strokeStyle = "rgba(255,255,255,.85)"; c.lineWidth = .025 * U;
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4; c.beginPath(); c.moveTo(px - Math.cos(a) * R, py - Math.sin(a) * R); c.lineTo(px + Math.cos(a) * R, py + Math.sin(a) * R); c.stroke(); }
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.fillStyle = [C.gold, C.blue, C.green, C.orange][i % 4]; c.beginPath(); c.arc(px + Math.cos(a) * R, py + Math.sin(a) * R + .04 * U, .085 * U, 0, 7); c.fill(); }
+    c.fillStyle = C.gold; c.beginPath(); c.arc(px, py, .08 * U, 0, 7); c.fill();
+  },
+  cake(c) {
+    shadow(c, 0, 0, .42); lathe(c, 0, 0, [[.42, 0], [.42, .28]], "#ffd9a0"); lathe(c, 0, 0, [[.43, .22], [.43, .34]], C.pink); lathe(c, 0, 0, [[.26, .34], [.26, .58]], C.white);
+    for (const [x, color] of [[-.12, C.blue], [.02, C.green], [.15, C.orange]]) { lathe(c, x, .02, [[.025, .58], [.025, .8]], color); ball(c, x, .02, .86, .05, C.gold); }
+  },
+  balloon(c) {
+    shadow(c, 0, 0, .28); c.strokeStyle = C.trunk; c.lineWidth = .025 * U;
+    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(...at(s * .12, 0, .3)); c.lineTo(...at(s * .3, 0, .85)); c.stroke(); }
+    lathe(c, 0, 0, [[.12, .08], [.14, .3]], "#b9794a"); ball(c, 0, 0, 1.12, .44, C.pink);
+    const [px, py] = at(0, 0, 1.12); c.fillStyle = alpha(C.gold, .92); c.beginPath(); c.ellipse(px, py, .17 * U, .44 * U, 0, 0, 7); c.fill();
+  },
+};
+const cache = new Map();
+function sprite(key, paint) {
+  if (!cache.has(key)) {
+    const c = document.createElement("canvas"); c.width = BOX[0] * U; c.height = BOX[1] * U; paint(c.getContext("2d")); cache.set(key, c);
+  }
+  return cache.get(key);
+}
+// 脚底在 (x, y)；k 是大小，squash 大于 0 是压扁
+function put(image, x, y, k = 1, squash = 0) {
+  if (k <= .01) return;
+  const s = MM * k;
+  g.save(); g.translate(x, y); g.scale(1 + squash * .6, 1 - squash);
+  g.drawImage(image, -BASE[0] * s, -BASE[1] * s, BOX[0] * s, BOX[1] * s); g.restore();
+}
+const thing = (name, x, y, k, squash) => put(sprite(name, THINGS[name]), x, y, k, squash);
+const HAIR = ["#5a3b2e", "#2b2f4a", "#8a8fa8", "#3d2a4f"];
+const person = (shirt, hair, x, y, k = 1, squash = 0) => put(sprite(shirt + hair, (c) => {
+  shadow(c, 0, 0, .17, .26); lathe(c, 0, 0, [[.17, 0], [.19, .16], [.11, .48]], shirt); ball(c, 0, 0, .62, .18, "#ffdcb8");
+  const [hx, hy] = at(0, 0, .66); c.fillStyle = hair; c.beginPath(); c.arc(hx, hy, .19 * U, Math.PI * .98, Math.PI * 2.02); c.quadraticCurveTo(hx, hy - .08 * U, hx - .19 * U, hy); c.fill();
+}), x, y, k, squash);
+function glow(x, y, r, color, a) {
+  if (a <= .01 || r <= 0) return;
+  const f = g.createRadialGradient(x, y, 0, x, y, r); f.addColorStop(0, alpha(color, a)); f.addColorStop(.4, alpha(color, a * .4)); f.addColorStop(1, alpha(color, 0));
+  g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+}
+function lamp(color, x, y, k = 1) {
+  put(sprite("lamp" + color, (c) => {
+    shadow(c, 0, 0, .2); lathe(c, 0, 0, [[.16, 0], [.11, .1]], C.white); lathe(c, 0, 0, [[.05, .1], [.05, .8]], C.white); ball(c, 0, 0, .98, .21, color); ball(c, -.03, 0, 1.0, .1, lit(color, .7));
+  }), x, y, k);
+  glow(x, y - MM * .78 * k, 13 * k, color, .45);
+}
+
+// ---------- 陆地和海 ----------
+const path = (pts) => { const p = new Path2D(); pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); return p; };
+const blob = (cx, cy, r, seed, n = 90) => Array.from({ length: n }, (_, i) => {
+  const a = (i / n) * TAU, k = r * (1 + .06 * Math.sin(2 * a + seed) + .045 * Math.sin(3 * a + seed * 2.3) + .02 * Math.sin(5 * a + seed));
+  return [cx + Math.cos(a) * k, cy + Math.sin(a) * k];
+});
+const GLINTS = (() => { const r = dice(71); return Array.from({ length: 70 }, () => [r(), r(), r() * 6.3, .7 + r() * .8]); })();
+function sea(x, y, w, h, t) {
+  const f = g.createLinearGradient(0, y, 0, y + h); f.addColorStop(0, "#58bdf8"); f.addColorStop(1, "#2f7fe6");
+  g.fillStyle = f; g.fillRect(x, y, w, h); g.lineCap = "round"; g.lineWidth = .7;
+  for (const [a, b, k, s] of GLINTS) {
+    g.strokeStyle = `rgba(255,255,255,${.55 * Math.max(0, Math.sin(t * 1.1 + k))})`;
+    g.beginPath(); g.moveTo(x + a * w - 2 * s, y + b * h); g.lineTo(x + a * w + 2 * s, y + b * h); g.stroke();
+  }
+}
+// 一层层铺，几块陆地因此连成一片。lands: [{shape, color, spots}]
+function ground(lands, t) {
+  const breath = Math.sin(t * 1.6) * .8;
+  g.lineJoin = "round";
+  for (const [wide, color] of [[30 + breath, "rgba(96,214,240,.35)"], [22 + breath, "rgba(120,236,232,.5)"], [14.5 + breath, "#ffffff"], [12.5, C.wet], [11, C.sand]]) {
+    g.strokeStyle = g.fillStyle = color; g.lineWidth = wide;
+    for (const { shape } of lands) { g.stroke(shape); if (wide < 15) g.fill(shape); }
+  }
+  for (const { shape, color } of lands) { if (!color) continue; g.save(); g.translate(0, 1.4); g.fillStyle = lit(color, -.18); g.fill(shape); g.restore(); }
+  for (const { shape, color, spots = [] } of lands) {
+    if (!color) continue;
+    g.fillStyle = color; g.fill(shape); g.save(); g.clip(shape);
+    for (const [x, y, r, c] of spots) glow(x, y, r, c, 1);
+    g.restore();
+  }
+}
+const shoot = (seed, n) => { const r = dice(seed); return Array.from({ length: n }, (_, i) => [r() * TAU, .5 + r() * .7, [C.pink, C.blue, C.gold, C.orange, C.green][i % 5], .7 + r() * .7]); };
+const DOTS = shoot(37, 26);
+function burst(x, y, since, far = 30, n = 26) { // 彩点溅开
+  if (since <= 0 || since > 1.2) return;
+  const p = since / 1.2, q = out(p);
+  for (const [dir, k, color, s] of DOTS.slice(0, n)) {
+    g.fillStyle = alpha(color, (1 - p) * 2.4); g.beginPath();
+    g.arc(x + Math.cos(dir) * far * k * q, y + Math.sin(dir) * far * k * q * .8 - arc(p, 12) + p * p * 14, 1.5 * s, 0, 7); g.fill();
+  }
+}
+
+// ---------- 手机 ----------
+const EDGE = 3.4;
+// 灵动岛：平时一颗，报到以后撑开，写第几个
+function island(cx, top, color, on, label) {
+  const k = clamp(on, 0, 1.25), w = 17 + 9 * k, h = 6.4;
+  g.fillStyle = C.bezel; g.beginPath(); g.roundRect(cx - w / 2, top + 3, w, h, h / 2); g.fill();
+  if (k < .05) return;
+  g.fillStyle = color; g.beginPath(); g.arc(cx - w / 2 + 4, top + 3 + h / 2, 1.7 * k, 0, 7); g.fill();
+  if (label) { g.fillStyle = `rgba(255,255,255,${clamp(k)})`; g.font = `700 4.4px "PingFang SC",system-ui,sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(label, cx + w / 2 - 4.4, top + 3.2 + h / 2); }
+}
+// 在桌上 (x, y) 转 turn，画外壳，再在屏幕里画 inside。屏幕左上角是 (left, top)，单位毫米
+function phone({ sw, sh, color }, x, y, turn, [left, top], inside, over) {
+  g.save(); g.translate(x, y); g.rotate(turn); g.translate(-left - sw / 2, -top - sh / 2);
+  const shell = (grow) => { g.beginPath(); g.roundRect(left - EDGE - grow, top - EDGE - grow, sw + (EDGE + grow) * 2, sh + (EDGE + grow) * 2, 11 + grow); };
+  g.save(); g.shadowColor = "rgba(23,48,92,.28)"; g.shadowBlur = 12 * scale * D; g.shadowOffsetY = 5 * scale * D; g.fillStyle = color; shell(1.3); g.fill(); g.restore();
+  g.fillStyle = C.bezel; shell(0); g.fill();
+  g.save(); g.beginPath(); g.roundRect(left, top, sw, sh, 8.4); g.clip(); inside(); g.restore();
+  over?.();
+  g.restore();
+}
+// 手指：press 从 0（在外面）到 1（按下）
+function finger(x, y, press, lean = .25, skin = "#ffd2ad") {
+  if (press <= .01) return;
+  g.save(); g.globalAlpha = clamp(press * 3); g.translate(x + Math.sin(lean) * -46 * (1 - press), y + 46 * (1 - press)); g.rotate(-lean); g.scale(1.06 - .06 * press, 1.06 - .06 * press);
+  g.fillStyle = "rgba(23,48,92,.16)"; g.beginPath(); g.roundRect(-6 + 3, -5 + 3, 14, 62, 7); g.fill();
+  const f = g.createLinearGradient(-7, 0, 7, 0); f.addColorStop(0, lit(skin, .3)); f.addColorStop(.6, skin); f.addColorStop(1, "#f0b48c");
+    g.fillStyle = f; g.beginPath(); g.roundRect(-7, -7, 14, 60, 7); g.fill();
+  g.fillStyle = "rgba(255,255,255,.55)"; g.beginPath(); g.roundRect(-4, -4.6, 8, 9, 4); g.fill();
+  g.restore();
+}
+const press = (t, a, b) => (t < a ? 0 : inOut((t - a) / .4)) * (1 - inOut((t - b) / .35));
+function ripple(x, y, since, color = "#ffffff", far = 22) {
+  for (const late of [0, .14]) { const p = (since - late) / .8; if (p <= 0 || p >= 1) continue; g.strokeStyle = alpha(color, .9 * (1 - p)); g.lineWidth = 2.4 * (1 - p); g.beginPath(); g.arc(x, y, far * out(p), 0, 7); g.stroke(); }
+}
+// 压一下又弹回来
+const pop = (since) => (since <= 0 || since > .9 ? 0 : -.3 * Math.exp(-since * 6) * Math.cos(since * 20));
+
+// ================= 情侣：两座岛各变成半颗心 =================
+const heart = (() => {
+  const K = 3.35, N = 90, OUT = 62, UP = -8; // 外侧 62 个点沿着心的边，其余沿着缝
+  const half = Array.from({ length: N }, (_, i) => {
+    if (i < OUT) { const a = (i / (OUT - 1)) * Math.PI; return [16 * Math.sin(a) ** 3 * K, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * K + UP]; }
+    const s = (i - OUT + 1) / (N - OUT + 1); return [0, mixn(17 * K, -5 * K, s) + UP];
+  });
+  const round = (cx, r, seed) => Array.from({ length: N }, (_, i) => {
+    const a = i < OUT ? -2.1 + (i / (OUT - 1)) * 4.2 : 2.1 + ((i - OUT + 1) / (N - OUT + 1)) * (TAU - 4.2);
+    const k = r * (1 + .05 * Math.sin(2 * a + seed) + .04 * Math.sin(3 * a + seed));
+    return [cx + Math.cos(a) * k, Math.sin(a) * k];
+  });
+  return { half, round };
+})();
+const COUPLE = {
+  phones: [{ sw: 66, sh: 140, color: C.pink, tilt: -.022, low: 4 }, { sw: 71, sh: 151, color: C.blue, tilt: .02, low: -3 }],
+  T: { near: .5, touch: 1.9, lift: 3.2, melt: 2.5, beat: [4.1, 4.75], walk: 5.4, part: 7.6, end: 9.6, still: 5.3, rest: 11.5 },
+  // [东西, 自己岛上的位置(离岛心), 心里的位置(离缝)]
+  own: [
+    [["peak", -10, -14, 34, -26], ["rose", 12, -12, 17, -22], ["bloom", 20, 3, 47, -14], ["tower", -20, 6, 31, -3], ["mint", -13, 17, 33, 15], ["bloom", 16, 16, 13, 33], ["tent", 1, 2, 16, 21]],
+    [["wheel", 10, -12, 32, -24], ["sky", -12, -13, 15, -21], ["pine", 22, 2, 47, -10], ["autumn", -21, 4, 34, -1], ["palm", 16, 16, 35, 15], ["red", -13, 17, 14, 34], ["cake", 3, 2, 17, 21]],
+  ],
+  spots: [[[-14, -14, 20, "#c9b6f2"], [14, 12, 20, "#ffd98a"]], [[14, -12, 20, "#ffc27a"], [-12, 14, 20, "#8fe3c4"]]],
+};
+function couple(t) {
+  const { phones, T, own, spots } = COUPLE;
+  const near = spring(t - T.near, 120, 14) * (1 - spring(t - T.part, 90, 14));
+  const melt = (i, late = 0) => spring(t - T.melt - late, 70, 10.5) * (1 - spring(t - T.part + .15 - late * .4, 95, 14));
+  const apart = 34 * (1 - near), seam = EDGE + 2.6;
+  const bump = Math.exp(-Math.max(0, t - T.near - .22) * 7) * (t > T.near + .22 ? Math.sin((t - T.near) * 30) * 1.1 : 0);
+  const beat = T.beat.reduce((s, b) => s + (t > b ? .075 * Math.exp(-(t - b) * 6) * Math.sin(Math.min(Math.PI, (t - b) * 9)) * 2 : 0), 0);
+  const bloom = clamp(melt(0)) ** 2;
+  const go = inOut((t - T.walk) / 1.7), hop = go > 0 && go < 1 ? Math.abs(Math.sin(go * 22)) * 2.6 : 0;
+  const settled = t - T.part - .9;
+
+  phones.forEach((p, i) => {
+    const side = i ? 1 : -1, x = side * (seam + p.sw / 2 + apart) + side * bump;
+    // 屏幕里的坐标以缝为原点，另一半当然画不到
+    const left = i ? seam : -seam - p.sw, top = -p.sh / 2 + p.low, home = side * (seam + p.sw / 2);
+    phone(p, x, p.low, p.tilt * (1 + .6 * (1 - near)), [left, top], () => {
+      sea(left, top, p.sw, p.sh, t);
+      const m = melt(i), a = heart.round(Math.abs(home), 26, i ? 2.2 : .4);
+      const shape = a.map(([ax, ay], k) => [side * mixn(ax, heart.half[k][0], m), mixn(ay, heart.half[k][1], m)]);
+      g.save(); g.scale(1 + beat, 1 + beat);
+      // 心跳：心形的浪一圈圈推到两块屏的边上
+      for (const b of T.beat) for (const late of [0, .22]) {
+        const q = (t - b - late) / 1.5; if (q <= 0 || q >= 1) continue;
+        g.strokeStyle = alpha(late ? C.white : "#ffc2d4", .95 * (1 - q)); g.lineWidth = 3.4 * (1 - q * .6);
+        const s = 1.1 + .85 * out(q); g.beginPath(); heart.half.slice(0, 62).forEach(([hx, hy], k) => (k ? g.lineTo(side * hx * s, hy * s) : g.moveTo(side * hx * s, hy * s))); g.stroke();
+      }
+      ground([{ shape: path(shape), color: mix(C.grass, "#ff9dbb", bloom), spots: spots[i].map(([sx, sy, r, c]) => [mixn(home + sx, side * (28 + sx * .6), m), sy, r * (1 + .3 * m), mix(c, i ? "#ffb3a0" : "#ffb0d6", bloom)]) }], t);
+      // 中间的沙路
+      const road = clamp(melt(i, .5)); g.strokeStyle = C.road; g.lineCap = "round"; g.lineWidth = 8 * road;
+      if (road > .02) { g.beginPath(); g.moveTo(0, 4); g.lineTo(side * 18 * road, 4); g.stroke(); }
+
+      const cast = own[i].map(([name, ax, ay, bx, by], k) => {
+        const late = .12 + k * .06, q = melt(i, late), hopping = arc((t - T.melt - late) / .5, 7) + arc((t - T.part - late * .4) / .45, 5);
+        const px = mixn(home + ax, side * bx, q), py = mixn(ay, by, q);
+        return [py, () => thing(name, px, py - hopping, .78, pop(t - T.melt - late - .45))];
+      });
+      const lx = mixn(home - side * 8, side * 20, melt(i, .2)), ly = mixn(10, 0, melt(i, .2));
+      cast.push([ly, () => lamp(p.color, lx, ly, .8)]);
+      // 两个小人都画，谁走到哪块屏里，哪块屏就看得到
+      phones.forEach((q, who) => {
+        const dir = who ? 1 : -1, start = who === i ? mixn(home + side * 3, side * 13, melt(i, .3)) : dir * 13;
+        const stay = mixn(-dir * 13, home + side * 3, i === who ? 0 : clamp(1 - melt(i)) * (t > T.part ? 1 : 0));
+        const px = mixn(start, stay, go), py = mixn(who === i ? mixn(23, 7 + dir, melt(i, .3)) : 7 + dir, t > T.part && who !== i ? mixn(7 + dir, 23, clamp(1 - melt(i))) : 7 + dir, go);
+        if (who !== i && go <= 0) return;
+        if (who === i && go >= 1) return;
+        const wave = who !== i && settled > 0 && settled < 1 ? Math.abs(Math.sin(settled * TAU)) * 5 * (1 - settled) : 0;
+        cast.push([py, () => person(q.color, HAIR[who], px, py - hop - wave, .8)]);
+      });
+      cast.sort((u, v) => u[0] - v[0]).forEach(([, draw]) => draw());
+      burst(0, 4, t - T.beat[0] - .05, 62);
+      g.restore();
+      const fx = side * 10;
+      ripple(fx, 24, t - T.touch - .32, "#ffffff", 30);
+      island(home, top, p.color, spring(t - T.touch - .4, 195, 17));
+      if (go > .5) { const k = spring(t - T.walk - .85, 195, 13) * 1.7; g.fillStyle = phones[1 - i].color; g.beginPath(); g.arc(home + 9, top + 6.2, Math.max(0, k), 0, 7); g.fill(); }
+    });
+  });
+  // 一人一根手指，按在缝的两边
+  const down = press(t, T.touch, T.lift);
+  finger(-9 - apart, 24, down, .16); finger(9 + apart, 24, press(t, T.touch + .08, T.lift), -.16, "#f3bd94");
+}
+
+// ================= 家人：手机头朝中间，围成一张圆桌 =================
+const FAMILY = {
+  phones: [
+    { sw: 66, sh: 140, color: C.orange, dish: "cake", own: [["red", -13, -9], ["tree", 17, -9], ["cake", -14, 8], ["pine", 17, 6]], tilt: .03 },
+    { sw: 71, sh: 151, color: C.pink, dish: "bloom", own: [["rose", 13, -9], ["tower", -16, -5], ["bloom", -13, 9], ["tree", 17, 6]], tilt: -.05 },
+    { sw: 65, sh: 138, color: C.blue, dish: "peak", own: [["sky", 13, -9], ["pine", -16, -9], ["peak", -11, 8], ["pine", 17, 6]], tilt: .04 },
+    { sw: 68, sh: 146, color: C.green, dish: "balloon", own: [["mint", 13, -9], ["autumn", -16, -9], ["balloon", -13, 9], ["autumn", 17, 6]], tilt: -.025 },
+  ],
+  T: { near: .3, tap: 1.6, each: .42, table: 3.3, spin: 4.9, stop: 8.2, pack: 8.5, part: 10.2, end: 12, still: 4.75, rest: 13.6 },
+  R: 100, DISH: 75, HOLE: 43, HOME: 155,
+};
+function bowl(x, y, color, k) {
+  if (k <= .01) return;
+  g.save(); g.translate(x, y); g.scale(k, k);
+  g.fillStyle = "rgba(38,30,96,.16)"; g.beginPath(); g.ellipse(1, 1.4, 13.6, 8.6, 0, 0, 7); g.fill();
+  g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(0, 0, 13, 8.2, 0, 0, 7); g.fill();
+  g.strokeStyle = color; g.lineWidth = 1.5; g.beginPath(); g.ellipse(0, 0, 10.6, 6.4, 0, 0, 7); g.stroke();
+  g.restore();
+}
+// 打包盒：颜色是做菜那个人的
+function lunchbox(x, y, color, k, lid) {
+  if (k <= .01) return;
+  g.save(); g.translate(x, y); g.scale(k * 1.12, k * 1.12);
+  g.fillStyle = "rgba(38,30,96,.18)"; g.beginPath(); g.ellipse(1.6, .6, 10, 4, 0, 0, 7); g.fill();
+  g.fillStyle = lit(color, .5); g.beginPath(); g.roundRect(-8, -9, 16, 10, 2.6); g.fill();
+  g.fillStyle = lit(color, .72); g.beginPath(); g.ellipse(0, -8.6, 8, 2.8, 0, 0, 7); g.fill();
+  g.translate(0, -10 - 13 * (1 - lid)); g.rotate((1 - lid) * -.5); g.globalAlpha = clamp(lid * 4);
+  g.fillStyle = color; g.beginPath(); g.roundRect(-9.2, -3, 18.4, 5.4, 2.6); g.fill();
+  g.fillStyle = lit(color, .4); g.beginPath(); g.roundRect(-3, -5, 6, 2.6, 1.3); g.fill();
+  g.restore();
+}
+function family(t) {
+  const { phones, T, R, DISH, HOLE, HOME } = FAMILY, n = phones.length;
+  const near = spring(t - T.near, 90, 13) * (1 - spring(t - T.part, 70, 13));
+  const away = 15 * (1 - near);
+  const gone = spring(t - T.part, 120, 20);
+  const full = spring(t - T.table, 150, 12);
+  // 一共转五个四分之一圈：先快后慢，冲过一点再回来，正好停在下一个人面前
+  const go = clamp((t - T.spin) / (T.stop - T.spin));
+  const turned = (1 - (1 - go) ** 3) * (TAU * 5 / 4) + (go > .72 ? Math.sin((go - .72) / .28 * Math.PI) * .09 : 0);
+  const tapAt = (i) => T.tap + i * T.each;
+
+  phones.forEach((p, i) => {
+    const angle = (i / n) * TAU, far = HOLE + p.sh / 2 + away, turn = angle + p.tilt * (1 + (1 - near));
+    const since = t - tapAt(i) - .3, top = HOLE, left = -p.sw / 2;
+    const seat = spring(since, 150, 12) * (1 - gone); // 我这一角的桌子
+    const grow = Math.max(0, seat * .93 + .07 * full * (1 - gone)) + .035 * Math.exp(-Math.max(0, t - T.table) * 5) * (t > T.table ? Math.sin((t - T.table) * 18) : 0);
+    phone(p, -Math.sin(angle) * far, Math.cos(angle) * far, turn, [left, top], () => {
+      sea(left, top, p.sw, p.sh, t);
+      const lands = [{ shape: path(blob(0, HOME, 23, i * 1.7 + .5)), color: C.grass, spots: [[-12, HOME - 8, 18, ["#ffd98a", "#ffc2d4", "#bfe0ff", "#c8f0a8"][i]], [14, HOME + 12, 18, ["#ffc27a", "#ffd0a8", "#cfc4ee", "#ffe08a"][i]]] }];
+      if (grow > .02) {
+        lands.push({ color: "#c3ee92", shape: path(blob(0, 0, (R + 8) * grow, 0, 120).map(([x, y]) => { const k = (R + 8) * grow / Math.hypot(x, y); return [x * k, y * k]; })) });
+        const w = 5 * clamp(grow), a = (R + 6) * grow; lands.push({ shape: path([[-w, a], [w, a], [w, HOME - 20], [-w, HOME - 20]]) });
+      }
+      ground(lands, t);
+      if (grow > .02) {
+        const disc = (r, c) => { g.fillStyle = c; g.beginPath(); g.arc(0, 0, r * grow, 0, 7); g.fill(); };
+        g.save(); g.translate(0, 2.6); disc(R, "rgba(38,30,96,.2)"); g.restore();
+        disc(R, "#f2793a"); disc(R - 2, C.orange); disc(R - 10, "#e0702f"); disc(R - 11, "#ffffff"); disc(R - 13, C.gold); disc(R - 15, C.hot);
+        // 转盘上的花边跟着转，看得出它在动
+        for (let k = 0; k < 48; k++) { const a = (k / 48) * TAU + turned - angle; g.fillStyle = k % 2 ? "#ffffff" : C.orange; g.beginPath(); g.arc(-Math.sin(a) * (R - 17.5) * grow, Math.cos(a) * (R - 17.5) * grow, 1.1, 0, 7); g.fill(); }
+      }
+      // 岛上的东西；点过的那座跳一下，分出一份端上桌
+      const fromX = p.own[2][1], fromY = HOME + p.own[2][2];
+      const cast = p.own.map(([name, x, y], k) => [HOME + y, () => thing(name, x, HOME + y - (k === 2 ? arc(since / .4, 6) : 0), .74, k === 2 ? pop(since) : 0)]);
+      // 小人跑到桌边
+      const run = inOut((since - .15) / .7) * (1 - inOut((t - T.part - .1) / .8)), py = mixn(HOME + 15, R + 9, run);
+      const steps = run > 0 && run < 1 ? Math.abs(Math.sin(run * 14)) * 2.4 : 0;
+      const cheer = t > T.stop && t < T.stop + .5 ? arc((t - T.stop) / .5, 6) : arc((t - T.table - .05 * i) / .45, 6);
+      cast.push([py, () => person(p.color, HAIR[i], mixn(-1, -9, run), py - steps - cheer, .85)]);
+      // 拿到的打包盒
+      const giver = phones[(i - 5 % n + n * 2) % n], got = t - T.pack, back = inOut((t - T.part - .1) / .8);
+      if (got > 0) { const by = mixn(R + 12, HOME + 17, back); cast.push([by + .1, () => lunchbox(10, by - (back > 0 && back < 1 ? 2 + Math.abs(Math.sin(back * 14)) * 2 : 0), giver.color, spring(got, 195, 13), clamp((got - .75) / .2))]); }
+      cast.sort((u, v) => u[0] - v[0]).forEach(([, draw]) => draw());
+      // 两道菜中间是大家的米饭
+      phones.forEach((_, j) => {
+        const rel = ((j + .5) / n) * TAU + turned - angle, x = -Math.sin(rel) * DISH, y = Math.cos(rel) * DISH;
+        const k = spring(t - T.table - .1 - j * .07, 195, 13) * (1 - gone); if (k <= .02 || Math.abs(x) > p.sw) return;
+        g.fillStyle = "rgba(38,30,96,.16)"; g.beginPath(); g.ellipse(x + 1, y + 1.5, 7.6 * k, 4.6 * k, 0, 0, 7); g.fill();
+        g.fillStyle = C.blue; g.beginPath(); g.ellipse(x, y - 2.5 * k, 7 * k, 7 * k, 0, 0, Math.PI); g.fill();
+        g.fillStyle = "#ffffff"; g.beginPath(); g.ellipse(x, y - 2.8 * k, 7 * k, 5 * k, 0, 0, 7); g.fill();
+      });
+      // 菜：每块屏都算全部的菜，只看得到转到面前的
+      phones.forEach((q, j) => {
+        const rel = (j / n) * TAU + turned - angle, x = -Math.sin(rel) * DISH, y = Math.cos(rel) * DISH;
+        const born = t - tapAt(j) - .45, fly = clamp(born / .55), served = spring(born - .1, 195, 13);
+        const packed = inOut((t - T.pack - .1) / .55), mine = Math.abs(Math.atan2(Math.sin(rel), Math.cos(rel))) < .5;
+        if (born <= 0) return;
+        bowl(x, y, q.color, 1.1 * served * (1 - spring(t - T.pack - .5, 195, 20)));
+        if (j === i && fly < 1) { const e = inOut(fly); thing(q.dish, mixn(fromX, x, e), mixn(fromY, y + 2, e) - arc(e, 14), .74 + .04 * e); return; }
+        if (packed > 0) { if (mine && packed < 1) thing(q.dish, mixn(x, 10, packed), mixn(y + 2, R + 8, packed) - arc(packed, 16), .78 * (1 - .6 * packed)); return; }
+        if (fly >= 1) thing(q.dish, x, y + 2, .78, pop(born - .55));
+      });
+      ripple(fromX, fromY - 4, since + .02, "#ffffff", 20);
+      if (t > T.table) burst(0, R + 4, t - T.table - .05, 34, 16);
+      island(0, top, p.color, spring(since, 195, 17), String(i + 1));
+    }, () => {
+      finger(p.own[2][1], HOME + p.own[2][2] - 4, press(t, tapAt(i) - .1, tapAt(i) + .42), i % 2 ? .2 : -.2, i % 2 ? "#f3bd94" : "#ffd2ad");
+      if (i === 0) { // 拨一下转盘
+        const down = press(t, T.spin - .45, T.spin + .32), slide = inOut((t - T.spin + .05) / .4);
+        finger(mixn(16, -20, slide), DISH + 6, down, -.2);
+      }
+    });
+  });
+}
+
+// ================= 朋友：一列小火车钻过边框，一家家串门 =================
+const FRIENDS = {
+  phones: [
+    { sw: 66, sh: 140, color: C.orange, load: "tent", own: [["peak", -13, -20], ["pine", 9, -23], ["red", 21, -12], ["tent", -3, -7]], tilt: -.03, low: 4 },
+    { sw: 73, sh: 153, color: C.blue, load: "wheel", own: [["sky", -20, -17], ["autumn", -8, -25], ["tower", 21, -14], ["wheel", 3, -7]], tilt: .02, low: -5 },
+    { sw: 64, sh: 134, color: C.green, load: "balloon", own: [["mint", 18, -19], ["palm", -19, -14], ["bloom", 5, -25], ["balloon", 0, -7]], tilt: .045, low: 7 },
+  ],
+  T: { near: .3, tap: 1.5, each: .5, train: 3.5, ride: 8.6, part: 12.3, end: 14, still: 12.2, rest: 15.5 },
+  RAIL: 6, CAR: 16.5, HIDE: 20, GIFT: [[-13, 22], [9, 22]],
+};
+{
+  const { phones, T, CAR, HIDE } = FRIENDS;
+  let s = 0; for (const p of phones) { p.from = s; s += p.sw + HIDE; }
+  const loop = FRIENDS.loop = s, last = loop * 2 + CAR * phones.length + 4;
+  // 起步慢一点，中间匀速，进站收住
+  const pace = (u) => { const a = .1; u = clamp(u); const v = 1 / (1 - a); return u < a ? v * u * u / (2 * a) : u > 1 - a ? 1 - v * (1 - u) ** 2 / (2 * a) : v * (u - a / 2); };
+  FRIENDS.head = (t) => -6 + (last + 6) * pace((t - T.train) / T.ride);
+  FRIENDS.when = (goal) => { let [a, b] = [T.train, T.train + T.ride]; for (let k = 0; k < 40; k++) { const m = (a + b) / 2; FRIENDS.head(m) < goal ? (a = m) : (b = m); } return a; };
+  // 第 k 节车厢开到第 i 块屏正中的时刻
+  FRIENDS.pass = (k, i, lap) => FRIENDS.when(phones[i].from + phones[i].sw / 2 + CAR * (k + 1) + lap * loop);
+  phones.forEach((p, k) => {
+    p.loaded = FRIENDS.pass(k, k, 0);
+    p.drops = phones.map((_, i) => (i === k ? null : FRIENDS.pass(k, i, 1)));
+    p.empty = Math.max(...p.drops.filter(Boolean));
+  });
+}
+function car(x, y, color, kind, roll) {
+  const wheel = (wx) => { g.fillStyle = C.ink; g.beginPath(); g.arc(wx, y - 1.8, 2.3, 0, 7); g.fill(); g.strokeStyle = C.hot; g.lineWidth = .8; g.beginPath(); g.moveTo(wx - Math.cos(roll) * 1.4, y - 1.8 - Math.sin(roll) * 1.4); g.lineTo(wx + Math.cos(roll) * 1.4, y - 1.8 + Math.sin(roll) * 1.4); g.stroke(); };
+  g.fillStyle = "rgba(38,30,96,.18)"; g.beginPath(); g.ellipse(x + 1, y + .8, 8.4, 1.9, 0, 0, 7); g.fill();
+  const box = (bx, by, w, h, r, c) => { const f = g.createLinearGradient(0, by, 0, by + h); f.addColorStop(0, lit(c, .25)); f.addColorStop(1, lit(c, -.12)); g.fillStyle = f; g.beginPath(); g.roundRect(bx, by, w, h, r); g.fill(); };
+  if (kind === "engine") {
+    box(x - 7.5, y - 10, 15, 7.4, 3, color); box(x - 8, y - 15.4, 7, 12, 2, color); box(x + 2.6, y - 14.4, 3, 5, 1, C.gold);
+    g.fillStyle = "#d9f2ff"; g.beginPath(); g.roundRect(x - 6.4, y - 13.4, 3.8, 4, 1); g.fill();
+    g.fillStyle = C.hot; g.beginPath(); g.arc(x + 7.4, y - 7, 1.5, 0, 7); g.fill();
+  } else { box(x - 7.2, y - 7.4, 14.4, 4.8, 1.6, color); g.fillStyle = lit(color, -.3); g.fillRect(x - 9.2, y - 4.2, 2.4, 1.2); }
+  wheel(x - 4.4); wheel(x + 4.4);
+}
+function friends(t) {
+  const { phones, T, RAIL, CAR, HIDE, GIFT, loop, head } = FRIENDS;
+  const near = spring(t - T.near, 100, 13) * (1 - spring(t - T.part, 80, 13)), space = EDGE * 2 + 2.8;
+  const total = phones.reduce((s, p) => s + p.sw + space, -space), shut = spring(t - T.part - .1, 140, 18);
+  let x0 = -total / 2;
+  phones.forEach((p, i) => {
+    const cx = x0 + p.sw / 2, left = -p.sw / 2, top = -p.sh / 2 - 2, edge = p.sw / 2;
+    x0 += p.sw + space;
+    const since = t - T.tap - i * T.each - .3, open = spring(since - .1, 170, 12) * (1 - shut);
+    phone(p, cx + (i - (phones.length - 1) / 2) * 20 * (1 - near), p.low, p.tilt * (1 + (1 - near) * 1.4), [left, top], () => {
+      sea(left, top, p.sw, p.sh, t);
+      ground([{ shape: path(blob(0, 2, 25.5, i * 2.1 + 1).map(([x, y]) => [x, y * 1.28])), color: C.grass, spots: [[-12, -18, 20, ["#cfc4ee", "#ffd0a8", "#c8f0a8"][i]], [14, -12, 18, ["#ffd98a", "#bfe0ff", "#ffc2d4"][i]], [0, 26, 22, "#ffe9b0"]] }], t);
+      // 铁轨：枕木一根根弹出来
+      const ties = Math.floor(p.sw / 4.4);
+      for (let k = 0; k <= ties; k++) {
+        const x = left + (k + .4) * p.sw / ties, up = spring(since - .15 - k * .028, 195, 13) * (1 - shut);
+        if (up > .02) { g.fillStyle = "#c98a5a"; g.beginPath(); g.roundRect(x - 1.1 * up, RAIL - 3 * up, 2.2 * up, 6 * up, .8); g.fill(); }
+      }
+      const reach = clamp(out((since - .2) / .6) * (1 - shut)) * edge;
+      if (reach > .5) for (const y of [-1.6, 1.6]) { g.strokeStyle = y > 0 ? "#7c8bb5" : "#a4b0d2"; g.lineWidth = 1.1; g.lineCap = "butt"; g.beginPath(); g.moveTo(-reach, RAIL + y); g.lineTo(reach, RAIL + y); g.stroke(); }
+
+      const [, lx, ly] = p.own[3];
+      p.own.map(([name, x, y], k) => [y, () => thing(name, x, y - (k === 3 ? arc(since / .4, 6) + arc((t - p.loaded + .5) / .35, 4) : 0), .76, k === 3 ? pop(since) : 0)])
+        .sort((u, v) => u[0] - v[0]).forEach(([, draw]) => draw());
+      const me = () => person(p.color, HAIR[i], -1, 32 - arc((t - p.loaded) / .5, 5) - phones.reduce((s, q) => s + (q.drops[i] ? arc((t - q.drops[i] - .45) / .45, 5) : 0), 0), .8);
+
+      // 朋友留下的，先画落稳的
+      const others = phones.filter((q) => q !== p);
+      const gifts = others.map((q, k) => ({ q, at: q.drops[i], to: GIFT[k] }));
+      for (const { q, at: when, to } of gifts) {
+        const u = t - when; if (u < .55) continue;
+        glow(to[0], to[1] - 5, 17 * clamp(spring(u - .55, 195, 13)), C.hot, .7); thing(q.load, ...to, .66, pop(u - .55));
+        const f = clamp(spring(u - .8, 195, 12), 0, 1.3), [fx, fy] = [to[0] + 8.5, to[1] + 1];
+        if (f > .02) { g.strokeStyle = C.white; g.lineWidth = .9; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx, fy - 10 * f); g.stroke(); g.fillStyle = q.color; g.beginPath(); g.moveTo(fx, fy - 10 * f); g.lineTo(fx + 6 * f, fy - 7.8 * f); g.lineTo(fx, fy - 5.6 * f); g.fill(); }
+      }
+      me();
+      // 火车
+      const s = head(t), riding = t > T.train && t < T.train + T.ride;
+      if (riding) {
+        for (let k = phones.length; k >= 0; k--) for (const lap of [0, 1, 2]) {
+          const x = s - k * CAR - lap * loop - p.from + left;
+          if (s - k * CAR < -4 || x < left - 14 || x > edge + 14) continue;
+          const y = RAIL + 1.6 - Math.abs(Math.sin(s * .16 + k)) * .5;
+          if (k === 0) {
+            for (let c = 0; c < 4; c++) { const a = ((t * 1.7 + c / 4) % 1); g.fillStyle = `rgba(255,255,255,${.85 * (1 - a)})`; g.beginPath(); g.arc(x + 4 - a * 16, y - 16 - a * 9, 1.8 + a * 3.4, 0, 7); g.fill(); }
+            car(x, y, C.pink, "engine", s * .4);
+          } else {
+            const q = phones[k - 1];
+            if (t > q.loaded && t < q.empty) thing(q.load, x, y - 5.6, .62, pop(t - q.loaded));
+            car(x, y, q.color, "wagon", s * .4);
+          }
+        }
+      }
+      // 装车和卸车：在站台和车厢之间跳一下
+      const up = (t - p.loaded + .42) / .42;
+      if (up > 0 && up < 1) thing(p.load, mixn(lx, 0, up), mixn(ly, RAIL - 4, up) - arc(up, 13), .7);
+      for (const { q, at: when, to } of gifts) { const e = (t - when) / .55; if (e > 0 && e < 1) thing(q.load, mixn(0, to[0], e), mixn(RAIL - 4, to[1], e) - arc(e, 15), .64); burst(to[0], to[1], t - when - .55, 16, 12); }
+
+      // 山洞贴着屏幕的边。边框就在山洞里，所以高低对不齐也没关系
+      for (const dir of [-1, 1]) {
+        if (open <= .02) continue;
+        g.save(); g.translate(dir * edge, RAIL + 4); g.scale(dir * open, open);
+        g.fillStyle = "rgba(38,30,96,.16)"; g.beginPath(); g.ellipse(-1, 0, 14, 3, 0, 0, 7); g.fill();
+        const f = g.createLinearGradient(0, -28, 0, 0); f.addColorStop(0, "#8be08a"); f.addColorStop(1, "#37b07a");
+        g.fillStyle = f; g.beginPath(); g.moveTo(-12, 0); g.bezierCurveTo(-13, -20, -8, -27, 4, -28); g.lineTo(4, 0); g.fill();
+        g.fillStyle = C.white; g.beginPath(); g.ellipse(-8.6, 0, 5, 20.5, 0, Math.PI, TAU); g.fill();
+        g.fillStyle = "#24305e"; g.beginPath(); g.ellipse(-8.8, 0, 3, 17.6, 0, Math.PI, TAU); g.fill();
+        g.restore();
+      }
+      ripple(lx, ly - 5, since + .02, "#ffffff", 20);
+      island(0, top, p.color, spring(since, 195, 17), String(i + 1));
+    }, () => finger(p.own[3][1], p.own[3][2] - 4, press(t, T.tap + i * T.each - .1, T.tap + i * T.each + .42), i % 2 ? .2 : -.2, i % 2 ? "#f3bd94" : "#ffd2ad"));
+  });
+}
+
+// ---------- 镜头、背景、播放 ----------
+const SHOWS = [
+  { draw: couple, T: COUPLE.T, back: ["#ffe1ea", "#fff3d6"], size: [238, 170], label: "两台手机并排，两座小岛合成一颗心，两个小人走到对方的屏幕里" },
+  { draw: family, T: FAMILY.T, back: ["#fff0c2", "#ffe0c7"], size: [414, 414], label: "四台手机头朝中间围成一圈，拼出一张圆桌，菜从一块屏转到下一块屏" },
+  { draw: friends, T: FRIENDS.T, back: ["#d8f0ff", "#d9f7e4"], size: [282, 184], label: "三台手机排成一排，小火车钻过边框，把每个人的一件东西送到别人的岛上" },
+];
+let show = 0, scale = 1;
+function frame(t) {
+  const { draw, T, back, size } = SHOWS[show];
+  g.setTransform(D, 0, 0, D, 0, 0);
+  const f = g.createLinearGradient(0, 0, W * .3, H); back.forEach((c, i) => f.addColorStop(i, c)); g.fillStyle = f; g.fillRect(0, 0, W, H);
+  const room = H - 84;
+  scale = Math.min(W / size[0], room / size[1]);
+  if (show === 1) { // 桌子拼好时推近，散场时拉远
+    const k = inOut((t - T.table + .5) / 1.3) * (1 - inOut((t - T.part + .1) / 1.1)); scale *= 1 + .26 * k;
+  }
+  g.translate(W / 2, room / 2 + 6); g.scale(scale, scale);
+  draw(t);
+}
+const quiet = matchMedia("(prefers-reduced-motion: reduce)");
+const buttons = [...document.querySelectorAll("button")];
+const pinned = (key) => { const m = new RegExp(`${key}=([\\d.]+)`).exec(location.hash); return m && Number(m[1]); };
+let began = 0, running = 0, now = 0, touring = true, after = false;
+function mark() { buttons.forEach((b, i) => b.setAttribute("aria-pressed", i === show)); canvas.setAttribute("aria-label", SHOWS[show].label); }
+function loop(clock) {
+  now = (clock - began) / 1000; frame(now);
+  if (now < SHOWS[show].T.rest) { running = requestAnimationFrame(loop); return; }
+  running = 0; // 三段各演一遍就停，不空转
+  if (touring && show < 2) { show++; play(); } else touring = false;
+}
+function play() {
+  cancelAnimationFrame(running); running = 0; mark();
+  const { T } = SHOWS[show];
+  if (pinned("t") !== null) { now = pinned("t"); frame(now); return; }
+  if (quiet.matches) { // 减少动态效果：只有拼好、分开两张静止的画面，点一下换
+    now = after ? T.rest : T.still; frame(now); canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 }); return;
+  }
+  began = performance.now(); running = requestAnimationFrame(loop);
+}
+function fit() { D = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; canvas.width = Math.round(W * D); canvas.height = Math.round(H * D); }
+buttons.forEach((b, i) => b.addEventListener("click", () => { touring = after = false; show = i; play(); }));
+canvas.addEventListener("click", () => { touring = false; after = !after; play(); });
+addEventListener("hashchange", () => { show = pinned("s") ?? show; play(); });
+quiet.addEventListener("change", play);
+addEventListener("resize", () => { fit(); if (!running) frame(now); });
+show = Math.min(2, pinned("s") ?? 0);
+fit(); play();
+</script>
+</html>

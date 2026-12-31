@@ -1,0 +1,142 @@
+/* 一块纯色，二维码在正中 */
+.door {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  align-content: safe center;
+  justify-items: center;
+  gap: 24px;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 24px var(--edge);
+  overflow-y: auto;
+  background: var(--brand);
+  color: var(--on-glow);
+}
+
+.door h1 {
+  line-height: 1.1;
+}
+
+/* 码永远是白底深字，夜里也扫得出 */
+.door-code {
+  width: min(56vh, 78vw);
+  border-radius: var(--round-l);
+  background: var(--paper);
+}
+
+.door-code path {
+  fill: var(--on-glow);
+}
+
+.door p {
+  font-size: var(--text-l);
+  font-weight: 600;
+  text-align: center;
+}
+
+.door ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: 900px;
+  padding: 0;
+  list-style: none;
+}
+
+.door li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px 4px 4px;
+  border-radius: var(--round-pill);
+  background: var(--paper);
+}
+
+.door li:not([data-here="true"]) {
+  opacity: 0.6;
+}
+
+.door-ties {
+  position: absolute;
+  top: 24px;
+  right: var(--edge);
+  display: flex;
+  gap: 8px;
+}
+
+.door > :not(.door-world, .ui-back, .door-ties) {
+  position: relative;
+}
+
+/* 四周的小世界，打开时一个个弹出来 */
+.door-world {
+  position: absolute;
+  animation: door-pop var(--grow-time) var(--grow-ease) backwards;
+}
+
+.door-island {
+  bottom: -4vh;
+  left: -16vw;
+  width: 56vw;
+  height: 46vh;
+}
+
+.door-planet {
+  top: 3vh;
+  right: 2vw;
+  width: 27vw;
+  height: 46vh;
+  animation-delay: calc(var(--grow-time) * 0.15);
+}
+
+.door-city {
+  right: -16vw;
+  bottom: -4vh;
+  width: 56vw;
+  height: 50vh;
+  animation-delay: calc(var(--grow-time) * 0.3);
+}
+
+.door-code,
+.door li {
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--on-glow) 16%, transparent);
+}
+
+/* 刚进来的人弹出来 */
+.door li {
+  animation: door-pop var(--grow-time) var(--grow-ease) backwards;
+}
+
+@keyframes door-pop {
+  from {
+    transform: translateY(40px) scale(0.2);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .door-code {
+    width: min(38vh, 70vw);
+  }
+
+  .door-island {
+    left: -40vw;
+    width: 140vw;
+    height: 34vh;
+  }
+
+  .door-planet {
+    top: 0;
+    right: -8vw;
+    width: 52vw;
+    height: 24vh;
+  }
+
+  .door-city {
+    display: none;
+  }
+}

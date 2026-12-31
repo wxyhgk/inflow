@@ -1,0 +1,77 @@
+/* 加入 */
+
+.people-join {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 24px var(--edge);
+}
+
+.people-join form {
+  display: grid;
+  gap: 24px;
+  width: min(360px, 100%);
+}
+
+.people-notice {
+  min-height: 7em;
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+/* 身边的人 */
+
+.people-nearby {
+  margin-top: 12px;
+  padding-inline: 8px 16px;
+  pointer-events: auto;
+}
+
+.people-faces {
+  display: flex;
+}
+
+.people-faces > * + * {
+  margin-left: -8px;
+}
+
+.people-same {
+  margin-bottom: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 600;
+}
+
+.people-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.people-list > li {
+  padding-block: 8px;
+}
+
+.people-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.people-who {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.people-who > span,
+.people-quiet {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.people-hello {
+  margin-top: 8px;
+}

@@ -1,0 +1,43 @@
+.talk-log {
+  display: grid;
+  gap: 16px;
+}
+
+.talk-log:empty {
+  display: none;
+}
+
+.talk-line {
+  font-size: var(--text-l);
+  text-wrap: pretty;
+}
+
+.talk-line > span:first-child {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.talk-line[data-mine="true"],
+.talk-wait {
+  color: var(--ink-2);
+}
+
+.talk-mic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.talk-mic > span,
+.talk-note {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.talk-end {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}

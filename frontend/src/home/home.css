@@ -1,0 +1,405 @@
+.app[data-view="tree"] main {
+  max-width: none;
+  padding: 0;
+}
+
+.app[data-view="tree"] .app-header {
+  position: relative;
+  z-index: 3;
+}
+
+.tree-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.tree-canvas[data-near="true"] {
+  cursor: pointer;
+}
+
+/* 换形式时盖在上面的过渡 */
+.tree-canvas.tree-veil {
+  z-index: 1;
+  pointer-events: none;
+}
+
+.tree-walk {
+  position: fixed;
+  top: 50%;
+  right: 24px;
+  z-index: 3;
+  display: grid;
+  gap: 12px;
+  transform: translateY(-50%);
+}
+
+.tree-walk button {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--glow);
+  color: var(--on-glow);
+  font-size: 24px;
+  line-height: 1;
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--glow) 72%, var(--on-glow));
+  cursor: pointer;
+  transition: transform var(--press-time) var(--press-ease);
+}
+
+.tree-walk button:active {
+  transform: translateY(4px) scale(0.96);
+}
+
+.tree-walk button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.tree-words {
+  position: relative;
+  max-width: 20em;
+  margin: 9vh 0 0 var(--edge);
+  pointer-events: none;
+}
+
+/* 画面自己会说话：名字只给读屏的人 */
+.tree-words h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tree-words p {
+  margin-top: 16px;
+  color: var(--ink-2);
+}
+
+/* 几栋楼、几块空地，点一下看完整的清单 */
+.tree-words p a {
+  color: inherit;
+  text-decoration: none;
+  pointer-events: auto;
+}
+
+.tree-words p a:hover {
+  color: var(--ink);
+}
+
+/* 画面上只留一小枚圆屏 */
+.app[data-view="tree"] .app-device[data-open="false"] .app-device-name {
+  display: none;
+}
+
+.app[data-view="tree"] .app-device-orb {
+  width: 44px;
+  height: 44px;
+}
+
+.tree-words .ui-error {
+  pointer-events: auto;
+}
+
+/* 说话和显影时，只留下画面；长完以后，只留一句话和一个按钮 */
+.tree:is([data-holding="true"], [data-playing="true"], [data-farewell="true"], [data-close="true"]) .tree-words {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.tree[data-farewell="true"] :is(.tree-press, .tree-hint, .tree-type) {
+  display: none;
+}
+
+.tree[data-farewell="true"] .tree-foot {
+  padding-bottom: 72px;
+}
+
+.tree-whole {
+  position: fixed;
+  top: 100px;
+  left: var(--edge);
+  z-index: 3;
+  background: color-mix(in srgb, var(--shade) 82%, transparent);
+}
+
+.tree-label {
+  position: fixed;
+  z-index: 2;
+  max-width: 16em;
+  padding: 4px 14px;
+  border-radius: var(--round-bubble);
+  background: color-mix(in srgb, var(--shade) 82%, transparent);
+  font: 16px/1.6 var(--serif);
+  transform: translate(-50%, 12px);
+  pointer-events: none;
+}
+
+.tree-list {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.tree-foot {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 12;
+  display: grid;
+  justify-items: center;
+  padding-bottom: 32px;
+  pointer-events: none;
+}
+
+.tree-foot > * {
+  pointer-events: auto;
+}
+
+/* 光团画在画布上，这里只是它可以按、可以聚焦的范围 */
+.tree-press {
+  width: 96px;
+  height: 96px;
+  margin-bottom: -4px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.tree-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.tree-hint :is(a, button) {
+  min-height: 28px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--lake);
+  text-decoration: underline;
+  text-underline-offset: 5px;
+  cursor: pointer;
+}
+
+.tree-status {
+  min-height: 28px;
+  margin-bottom: 20px;
+  padding-inline: var(--edge);
+  font: 18px/1.6 var(--serif);
+  text-align: center;
+}
+
+.tree-status:not(:empty) {
+  max-width: 90vw;
+  padding: 6px 20px;
+  border-radius: var(--round-pill);
+  background: color-mix(in srgb, var(--shade) 72%, transparent);
+}
+
+/* 底下是海和沙滩，深浅不定，字要垫一层 */
+.tree[data-land="true"] .tree-hint {
+  padding: 2px 16px;
+  border-radius: var(--round-pill);
+  background: color-mix(in srgb, var(--shade) 78%, transparent);
+}
+
+.tree[data-land="true"] .tree-canvas {
+  cursor: grab;
+}
+
+.tree[data-land="true"] .tree-canvas:active {
+  cursor: grabbing;
+}
+
+.tree[data-land="true"] .tree-canvas[data-near="true"] {
+  cursor: pointer;
+}
+
+.tree-type {
+  width: min(420px, 92vw);
+  padding: 12px 20px 16px;
+  border-radius: var(--round-l);
+  background: var(--solid);
+}
+
+.tree[data-typing="true"] :is(.tree-press, .tree-walk) {
+  display: none;
+}
+
+.tree-type-done {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tree-type input {
+  width: 100%;
+  height: 40px;
+  border: 0;
+  background: none;
+  font: 18px/1.5 var(--serif);
+  text-align: center;
+  outline: none;
+}
+
+.tree-type input::placeholder {
+  color: var(--ink-2);
+  opacity: 1;
+}
+
+@media (max-width: 860px) {
+  .tree-whole {
+    top: 116px;
+  }
+
+  .tree[data-land="true"] .tree-hint {
+    gap: 6px;
+    padding-inline: 10px;
+    font-size: 14px;
+  }
+
+  .tree-words {
+    margin-top: 2vh;
+    max-width: none;
+    margin-right: var(--edge);
+  }
+
+  .tree-words p {
+    margin-top: 4px;
+  }
+
+  .tree-foot {
+    padding-bottom: 40px;
+  }
+
+  /* 给按钮旁的文字让位 */
+  .app[data-view="tree"] .app-device-toggle {
+    bottom: 104px;
+  }
+}
+
+/* 退场：只剩画面 */
+.app > .app-header,
+.tree-whole,
+.app > .app-prototype,
+.app > .app-device,
+.app > .app-toasts,
+.tree-words,
+.tree-foot {
+  transition:
+    opacity var(--fade-time) var(--fade-ease),
+    visibility var(--fade-time);
+}
+
+.app[data-rest="true"] :is(.app-header, .app-prototype, .app-device, .app-toasts, .tree-words, .tree-whole, .tree-foot) {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.tree-back {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  width: 100%;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.tree-back:focus-visible {
+  outline-offset: -6px;
+}
+
+.tree-back span {
+  position: absolute;
+  inset: auto 0 40px;
+  color: var(--ink);
+  font-size: 16px;
+  animation: tree-back-hint calc(var(--reveal-time) * 3) var(--fade-ease);
+}
+
+@keyframes tree-back-hint {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 换个样子：每种都用自己的事现画一小张 */
+.tree-looks {
+  margin: 12px 8px 0 0;
+  vertical-align: top;
+  pointer-events: auto;
+}
+
+.tree[data-close="true"] .tree-looks {
+  display: none;
+}
+
+.tree-looks-title {
+  font-weight: 600;
+}
+
+.tree-looks-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.tree-looks-list button {
+  display: grid;
+  gap: 6px;
+  padding: 6px 6px 8px;
+  border: 2px solid transparent;
+  border-radius: var(--round-m);
+  background: var(--mist);
+  font-size: 15px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform var(--grow-time) var(--grow-ease);
+}
+
+.tree-looks-list button:active {
+  transform: scale(0.95);
+}
+
+.tree-looks-list button[aria-pressed="true"] {
+  border-color: var(--dawn);
+  font-weight: 600;
+}
+
+.tree-looks-list canvas {
+  width: 100%;
+  height: 96px;
+  border-radius: var(--round-s);
+  background: var(--backdrop-still);
+}
+
+/* 窄屏：加减放到左下角，不压着画面 */
+@media (max-width: 700px) {
+  .tree-walk {
+    top: auto;
+    right: auto;
+    bottom: 88px;
+    left: var(--edge);
+    transform: none;
+  }
+}

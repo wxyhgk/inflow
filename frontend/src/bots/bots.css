@@ -1,0 +1,156 @@
+/* 一块纯色，两张码并排 */
+.bots {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  align-content: safe center;
+  justify-items: center;
+  gap: 28px;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 80px var(--edge) 32px;
+  overflow-y: auto;
+  background: var(--brand);
+  color: var(--on-glow);
+  text-align: center;
+}
+
+.bots p {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.bots-back {
+  position: absolute;
+  top: 24px;
+  left: var(--edge);
+  color: inherit;
+}
+
+.bots-cards {
+  --side: min(54vh, 38vw);
+  display: flex;
+  gap: 8vw;
+}
+
+.bots-card {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 16px;
+  width: var(--side);
+}
+
+.bots-card h2 {
+  font-size: 40px;
+  line-height: 1.1;
+}
+
+.bots-card > p:not(.bots-first) {
+  font-size: 24px;
+}
+
+/* 码永远是白底深字，夜里也扫得出 */
+.bots-square {
+  display: grid;
+  place-items: center;
+  width: var(--side);
+  aspect-ratio: 1;
+  border-radius: var(--round-l);
+  background: var(--paper);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--on-glow) 16%, transparent);
+}
+
+.bots-square strong {
+  font-size: 72px;
+  animation: bots-pop var(--grow-time) var(--grow-ease) backwards;
+}
+
+.bots-code {
+  width: 100%;
+  animation: bots-pop var(--grow-time) var(--grow-ease) backwards;
+}
+
+.bots-code path {
+  fill: var(--on-glow);
+}
+
+/* 角落里的切换 */
+.bots-whose {
+  position: absolute;
+  top: 12px;
+  right: var(--edge);
+  display: flex;
+  gap: 4px;
+}
+
+.bots-whose button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--round-pill);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  transition: transform var(--grow-time) var(--grow-ease);
+}
+
+.bots-whose button:active {
+  transform: scale(0.94);
+  transition: transform var(--press-time) var(--press-ease);
+}
+
+.bots-whose button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--on-glow) 12%, transparent);
+}
+
+.bots .ui-button-primary {
+  border-color: var(--on-glow);
+  background: var(--on-glow);
+  color: var(--glow);
+}
+
+.bots-digits {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.bots-digits input {
+  width: 160px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: var(--round-s);
+  background: var(--paper);
+  color: var(--on-glow);
+  font-size: 28px;
+  text-align: center;
+}
+
+.bots-digits p {
+  width: 100%;
+}
+
+@media (min-width: 700px) {
+  .bots-here {
+    display: none;
+  }
+}
+
+@media (max-width: 699px) {
+  .bots-cards {
+    --side: min(40vh, 72vw);
+    flex-direction: column;
+    gap: 40px;
+  }
+}
+
+@keyframes bots-pop {
+  from {
+    transform: translateY(40px) scale(0.2);
+    opacity: 0;
+  }
+}

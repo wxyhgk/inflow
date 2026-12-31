@@ -1,0 +1,14 @@
+# 版本为本机已有并实测通过的版本
+fastapi==0.135.1
+uvicorn==0.41.0
+# 仅 MCP 服务（python -m app.mcp_server）需要
+mcp==1.26.0
+# 仅测试需要
+httpx==0.28.1
+pytest==9.0.3
+playwright==1.63.0
+# 仅微信和 QQ 机器人（channels/）需要，另外还要 httpx
+websockets==13.1
+cryptography==46.0.2
+# 仅深入理解（services/insight.py）需要
+anthropic==0.46.0

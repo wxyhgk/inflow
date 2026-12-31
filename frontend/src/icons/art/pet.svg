@@ -1,0 +1,13 @@
+<g>
+  <circle data-light="" cx="53" cy="43" r="12" fill="#FFF3DC"/>
+  <path d="M0 74C24 68 70 68 96 74V96H0Z" fill="#14242D"/>
+  <g transform="translate(4 6.4) scale(.92)">
+    <path d="M22 80C16 64 25 54 26 38H42C43 52 54 62 51 80Z" fill="#0B141B"/>
+    <path d="M33 19C39 18 43 21 45 25L53 28C56 29.5 55.5 35 52 36L44 37C42 42 27 43 26 37C25 40 22 43 19 41C17 36 19 22 33 19Z" fill="#0B141B"/>
+    <path d="M27 43C31 46 38 46 42 43" fill="none" stroke="#D9783F" stroke-width="3" stroke-linecap="round"/>
+    <path d="M25 77C15 77 10 68 15 58" fill="none" stroke="#0B141B" stroke-width="5" stroke-linecap="round"/>
+    <path d="M56 80C54 68 59 64 61 56H73C75 64 80 68 78 80Z" fill="#0B141B"/>
+    <path d="M57.5 39.5C57.8 38 59.5 37.8 60.5 39L64.5 43.5H69.5L73.5 39C74.5 37.8 76.2 38 76.5 39.5L77.5 50C77.5 56 73 60 67 60C61 60 56.5 56 56.5 50Z" fill="#0B141B"/>
+    <path d="M75 78C87 79 88 70 84 66C80 62 82 56 87 57" fill="none" stroke="#0B141B" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</g>

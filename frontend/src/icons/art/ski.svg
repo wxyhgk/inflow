@@ -1,0 +1,10 @@
+<g>
+  <path d="M0 50L14 40L26 49L42 37L62 54L80 44L96 56V96H0Z" fill="#35505A"/>
+  <circle data-light="" cx="60" cy="49" r="13" fill="#FFF3DC"/>
+  <path d="M0 49C28 55 62 64 96 78V96H0Z" fill="#FFBF69"/>
+  <path d="M0 66C28 71 60 82 90 96H0Z" fill="#14242D"/>
+  <path d="M20 63L63 79Q68 81 71 78.5M30 59L71 74Q76 76 79 73.5" fill="none" stroke="#0B141B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="63.2" cy="30.6" r="6" fill="#0B141B"/>
+  <path d="M69 47L22 38M69 47L23 44.5" fill="none" stroke="#0B141B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M51.4 34.2A5 5 0 0 1 56.6 42.8L39.6 53.3A5 5 0 0 1 34.4 44.7ZM52.5 40.5A2.9 2.9 0 1 1 57.6 37.7L62.7 47.9A2.4 2.4 0 0 1 58.4 50.2ZM61.1 51.3A2.4 2.4 0 1 1 60.1 46.6L69.1 44.9A2.1 2.1 0 0 1 70 49ZM36.3 54.1A4.4 4.4 0 1 1 40.3 46.2L54.6 54.8A3.1 3.1 0 0 1 51.8 60.4ZM50.3 56A3.1 3.1 0 1 1 55.6 59.2L47.5 71.3A2.4 2.4 0 0 1 43.4 68.9ZM36.8 54.2A4.4 4.4 0 1 1 39.7 46L59.2 54.2A3 3 0 0 1 57.2 59.9ZM55.2 55.8A3 3 0 1 1 60.5 58.6L54.9 67.7A2.2 2.2 0 0 1 51 65.6Z" fill="#0B141B"/>
+</g>

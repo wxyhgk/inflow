@@ -1,0 +1,94 @@
+/* 夜色里的字和光。--dawn 是唯一的强调色，紫色只留给「模拟」。 */
+:root[data-theme="dusk"] {
+  color-scheme: dark;
+
+  /* 底 */
+  --night: #070c11;
+  --shade: #060b0f;
+  --shadow: #000000;
+  --mist: rgb(255 255 255 / 5%);
+  --surface: rgb(8 14 19 / 68%);
+  --solid: #101920;
+  --off: rgb(30 40 47 / 80%);
+  --line: rgb(214 230 235 / 15%);
+  --hair: #d6e6eb;
+  --backdrop-still: linear-gradient(#070c14, #0d1a22 62%, #3a2519 72%, #0a0e11 73%);
+
+  /* 小镇的天空：这个主题总是夜里 */
+  --sky-night: linear-gradient(#070c11, #10202b 55%, #3a2a24 100%);
+  --sky-day: var(--sky-night);
+  --sky-warm: var(--sky-night);
+  --sky-wet: var(--sky-night);
+
+  /* 字和光 */
+  --ink: #f1f0ea;
+  --ink-2: #aab6ba;
+  --lake: #e9dcc3;
+  --lake-soft: rgb(233 220 195 / 13%);
+  --dawn: #ffbf69;
+  --dawn-soft: rgb(255 170 80 / 13%);
+  --glow: #ffe2b4;
+  --glow-hot: #fff0d6;
+  --glow-ink: #ffe2b4;
+  --on-glow: #070c11;
+  --paper: #ffffff;
+  --flare: #ffb45a;
+  --sim: #c9abf5;
+  --sim-soft: rgb(150 105 225 / 18%);
+  --sim-solid: #1d1a2b;
+  --danger: #ff9d8e;
+  --avatar-back: 30% 26%;
+  --avatar-ink: 65% 86%;
+
+  /* 标志和整屏的底色，不跟着人变 */
+  --brand: #ffe2b4;
+
+  /* 每个人的按钮，见 ui/own.js */
+  --own-1: #ff9384;
+  --own-2: #ffa24d;
+  --own-3: #ffc928;
+  --own-4: #c3e34a;
+  --own-5: #5fe0a4;
+  --own-6: #ff94bd;
+  --own-press: scale(0.94);
+
+  /* 字体和圆角 */
+  --title: 400;
+  --serif: "Songti SC", "Noto Serif CJK SC", serif;
+  --sans: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --round-xs: 4px;
+  --round-s: 8px;
+  --round-m: 10px;
+  --round-l: 14px;
+  --round-bubble: 16px;
+  --round-pill: 22px;
+
+  /* 设备 */
+  --bezel: #04070a;
+  --metal: #59646b;
+  --metal-dark: #1a2126;
+  --cord: #3a444b;
+  --case: conic-gradient(
+    from 210deg,
+    #22292e,
+    #8d989e 9%,
+    #39434a 20%,
+    #171d21 34%,
+    #59646b 47%,
+    #20272c 58%,
+    #11161a 72%,
+    #6d787f 88%,
+    #22292e
+  );
+  --glass:
+    radial-gradient(circle at 50% 84%, rgb(255 205 140 / 62%) 0, rgb(240 130 60 / 34%) 17%, transparent 46%),
+    linear-gradient(#060b12, #0f1d26);
+  --glass-shut:
+    radial-gradient(circle at 50% 90%, rgb(240 140 70 / 26%) 0, transparent 34%),
+    linear-gradient(#04070c, #0a1319);
+  --ridge-far: #0a1218;
+  --ridge-near: #04080b;
+  --orb-face:
+    radial-gradient(circle at 50% 74%, #fff0d2 0 9%, rgb(255 170 85 / 70%) 11%, transparent 44%),
+    linear-gradient(#0b151d 72%, #050709 73%);
+}

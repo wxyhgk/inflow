@@ -1,0 +1,240 @@
+.twin-chat,
+.twin-page {
+  max-width: 760px;
+}
+
+.twin-page {
+  display: grid;
+  gap: 48px;
+}
+
+.twin-page h2:focus {
+  outline: none;
+}
+
+.twin-back {
+  margin-bottom: 8px;
+  font-size: 14px;
+}
+
+.twin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.twin-hint {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.twin-mine {
+  display: grid;
+  gap: 20px;
+}
+
+/* 已开启 */
+
+.twin-facts {
+  border-top: 1px solid var(--line);
+}
+
+.twin-facts > div {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 4px 24px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.twin-facts dt {
+  color: var(--ink-2);
+}
+
+.twin-facts ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.twin-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 同意 */
+
+.twin-form {
+  display: grid;
+  gap: 28px;
+}
+
+.twin-uses {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--line);
+  border-radius: var(--round-m);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.twin-uses section {
+  padding: 20px 24px;
+}
+
+.twin-uses section + section {
+  border-left: 1px dashed var(--ink-2);
+  background: var(--mist);
+}
+
+.twin-uses ul {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+  padding-left: 20px;
+}
+
+.twin-form fieldset {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.twin-form legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font: 400 20px/1.6 var(--serif);
+}
+
+.twin-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 44px;
+  padding-block: 9px;
+  cursor: pointer;
+}
+
+.twin-check > :is(.ui-radio, .ui-checkbox) {
+  margin-top: 3px;
+}
+
+.twin-topics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.twin-samples {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.twin-samples .ui-field textarea {
+  min-height: 68px;
+}
+
+.twin-agree {
+  padding: 12px 16px;
+  border-radius: var(--round-m);
+  background: var(--dawn-soft);
+}
+
+/* 已连接的人 */
+
+.twin-others {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.twin-others li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-block: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.twin-others li > div {
+  flex: 1 1 200px;
+}
+
+.twin-others p {
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.twin-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+.twin-none {
+  margin-top: 8px;
+  color: var(--ink-2);
+}
+
+/* 对话：标识在滚动时始终可见 */
+
+.twin-banner {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  margin-bottom: 12px;
+  padding: 8px 16px;
+  border: 1px dashed var(--sim);
+  border-radius: var(--round-m);
+  background: var(--sim-solid);
+}
+
+.twin-banner strong {
+  color: var(--sim);
+}
+
+.twin-direct {
+  margin-bottom: 12px;
+}
+
+.twin-clear {
+  margin-top: 16px;
+}
+
+.twin-unavailable {
+  display: grid;
+  gap: 16px;
+}
+
+@media (max-width: 640px) {
+  .twin-topics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .twin-uses {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .twin-uses section {
+    padding: 16px;
+  }
+
+  .twin-uses section + section {
+    border-top: 1px dashed var(--ink-2);
+    border-left: 0;
+  }
+
+  .twin-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

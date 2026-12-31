@@ -1,0 +1,313 @@
+.bonds-page {
+  display: grid;
+  gap: 32px;
+}
+
+.bonds-page:focus {
+  outline: none;
+}
+
+.bonds-back {
+  margin-bottom: -24px;
+  font-size: 14px;
+}
+
+.bonds-quiet {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.bonds-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bonds-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+/* 共同的画面 */
+
+.bonds-picture {
+  position: relative;
+  height: clamp(420px, 66vh, 640px);
+}
+
+.bonds-picture > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(90deg, transparent, black 14% 86%, transparent), linear-gradient(transparent, black 12% 88%, transparent);
+  mask-composite: intersect;
+}
+
+/* 回忆：颜色淡下来，也不动 */
+.bonds-picture[data-quiet="true"] > canvas {
+  opacity: 0.8;
+  filter: saturate(0.45);
+}
+
+.bonds-words {
+  position: relative;
+  width: fit-content;
+  max-width: 34%;
+  pointer-events: none;
+}
+
+.bonds-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bonds-legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bonds-near {
+  position: absolute;
+  max-width: 18em;
+  padding: 4px 12px;
+  border-radius: var(--round-pill);
+  background: color-mix(in srgb, var(--shade) 82%, transparent);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.bonds-near span {
+  margin-left: 8px;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+/* 每件事 */
+
+.bonds-shares {
+  border-top: 1px solid var(--line);
+}
+
+.bonds-shares details {
+  border-bottom: 1px solid var(--line);
+}
+
+.bonds-shares summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  cursor: pointer;
+}
+
+.bonds-shares summary > span:last-child {
+  margin-left: auto;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.bonds-shares ul {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.bonds-shares li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+}
+
+.bonds-shares li > span {
+  display: grid;
+}
+
+.bonds-shares li[data-hidden="true"] > span {
+  color: var(--ink-2);
+}
+
+.bonds-shares small {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.bonds-shares .ui-button {
+  flex: none;
+}
+
+.bonds-shares details > .ui-button {
+  margin-bottom: 16px;
+}
+
+.bonds-more,
+.bonds-start {
+  display: grid;
+  gap: 12px;
+}
+
+/* 情侣、家人、朋友 */
+
+.bonds-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 12px;
+  max-width: 480px;
+}
+
+.bonds-kinds .ui-button {
+  flex-direction: column;
+  gap: 4px;
+  min-height: 120px;
+  padding: 12px 8px;
+  border: 0;
+  border-radius: var(--round-l);
+  background: color-mix(in srgb, var(--kind) 26%, var(--solid));
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.bonds-kinds .ui-button:disabled {
+  opacity: 0.45;
+  filter: saturate(0.2);
+}
+
+.bonds-kinds img {
+  width: 64px;
+  height: 64px;
+}
+
+.bonds-kinds [data-kind="couple"] {
+  --kind: var(--flare);
+}
+
+.bonds-kinds [data-kind="family"] {
+  --kind: var(--glow);
+}
+
+.bonds-kinds [data-kind="friends"] {
+  --kind: var(--metal);
+}
+
+.bonds-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+/* 收到邀请 */
+
+.bonds-invitation {
+  display: grid;
+  gap: 24px;
+  max-width: 560px;
+}
+
+.bonds-terms {
+  display: grid;
+  gap: 8px;
+  padding: 20px 24px;
+  border-radius: var(--round-l);
+  background: var(--surface);
+}
+
+.bonds-answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* 「连接」页里的几行 */
+
+.bonds-rows {
+  margin: 0 0 40px;
+  padding: 0;
+  list-style: none;
+}
+
+.bonds-rows a {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 72px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.bonds-rows a:hover strong {
+  text-decoration: underline;
+}
+
+.bonds-rows a > span:last-child {
+  margin-left: auto;
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.bonds-rows [data-state="memory"] .bonds-faces {
+  filter: saturate(0.4);
+}
+
+.bonds-faces {
+  display: flex;
+}
+
+.bonds-faces > * + * {
+  margin-left: -12px;
+}
+
+.bonds-away {
+  margin-top: 48px;
+  font-size: 14px;
+}
+
+.bonds-away a {
+  color: var(--ink-2);
+}
+
+/* 「身边的人」里 */
+
+.bonds-family {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.bonds-family fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bonds-family input:not([type="checkbox"]) {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--hair) 34%, transparent);
+  border-radius: var(--round-s);
+  background: color-mix(in srgb, var(--shade) 60%, transparent);
+}
+
+@media (max-width: 860px) {
+  .bonds-picture {
+    height: 540px;
+  }
+
+  .bonds-words {
+    max-width: none;
+  }
+}

@@ -1,0 +1,9 @@
+<g>
+  <circle data-light="" cx="66" cy="42" r="10" fill="#FFF3DC"/>
+  <path d="M0 62L18 48L30 57L50 43L70 58L82 50L96 60V96H0Z" fill="#35505A"/>
+  <path d="M4 80L38 28L50 45L56 41L88 80V96H4Z" fill="#0B141B"/>
+  <path d="M38 28L50 45L56 41L88 80H72L55 57L49 60Z" fill="#D9783F"/>
+  <path d="M0 78C24 70 58 72 96 80V96H0Z" fill="#14242D"/>
+  <circle cx="38" cy="15" r="3.4" fill="#0B141B"/>
+  <path d="M34.5 31V23C34.5 17.5 41.5 17.5 41.5 23V31Z" fill="#0B141B"/>
+</g>

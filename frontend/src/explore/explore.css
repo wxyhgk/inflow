@@ -1,0 +1,232 @@
+.explore-subject {
+  display: grid;
+  gap: 4px;
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.explore-subject .ui-back {
+  font-size: var(--text-m);
+}
+
+.explore-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.explore-progress span {
+  display: flex;
+  gap: 8px;
+}
+
+.explore-progress i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--hair) 28%, transparent);
+}
+
+.explore-progress .is-done {
+  background: var(--glow);
+}
+
+.explore-progress .is-now {
+  background: var(--dawn);
+}
+
+.explore-question {
+  display: grid;
+  gap: 24px;
+}
+
+.explore-question h1 {
+  text-wrap: pretty;
+}
+
+.explore-question h1 label {
+  display: block;
+}
+
+.explore-question textarea {
+  min-height: 120px;
+}
+
+.explore-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.explore-next .explore-actions {
+  margin-top: 16px;
+}
+
+/* 选择需求 */
+.explore-decide {
+  display: grid;
+  gap: 24px;
+}
+
+.explore-lead {
+  color: var(--ink-2);
+}
+
+.explore-decide > .explore-lead {
+  margin-top: -16px;
+}
+
+.explore-decide fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.explore-needs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+/* 没有选中时三个词一样亮；选中一个，其余退到暗处 */
+.explore-need {
+  position: relative;
+  padding: 16px;
+  border: 2px solid transparent;
+  border-radius: var(--round-l);
+  background: var(--surface);
+  cursor: pointer;
+  transition: opacity var(--fade-time) var(--fade-ease);
+}
+
+.explore-decide fieldset:has(:checked) .explore-need:not(:has(:checked)) {
+  opacity: 0.62;
+}
+
+.explore-need:hover {
+  background: var(--solid);
+}
+
+.explore-need:has(:checked) {
+  border-color: var(--dawn);
+  background: var(--solid);
+}
+
+.explore-need:has(:focus-visible) {
+  outline: 2px solid var(--dawn);
+  outline-offset: 3px;
+}
+
+.explore-need .ui-radio {
+  position: absolute;
+  opacity: 0;
+}
+
+.explore-need > span {
+  display: grid;
+  gap: 8px;
+}
+
+.explore-need strong {
+  font: var(--title) var(--text-title)/1.3 var(--serif);
+}
+
+.explore-needs-rest {
+  margin-top: 12px;
+}
+
+.explore-needs-rest strong {
+  font-size: var(--text-xl);
+}
+
+.explore-need q {
+  color: var(--dawn);
+  quotes: "「" "」";
+}
+
+.explore-need-reason {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.explore-decide fieldset > :last-child > .ui-button {
+  margin-top: 8px;
+}
+
+.explore-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* 确认之后 */
+.explore-result {
+  font-size: var(--text-hero);
+  line-height: 1.2;
+  /* 显现用的遮罩会裁掉盒子外的光晕，所以留出边距再抵消 */
+  margin: -32px -16px;
+  padding: 32px 16px;
+  text-shadow: 0 0 48px color-mix(in srgb, var(--flare) 55%, transparent);
+}
+
+.explore-statement {
+  padding: 16px;
+  border-radius: var(--round-m);
+  background: var(--surface);
+  white-space: pre-wrap;
+}
+
+.explore-statement small {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.explore-next p {
+  margin-top: 4px;
+}
+
+/* 写过的回答 */
+.explore-answers {
+  display: grid;
+  gap: 8px;
+}
+
+.explore-answers dl {
+  border-radius: var(--round-l);
+  background: var(--surface);
+}
+
+.explore-answers dl > div {
+  padding: 12px 16px;
+}
+
+.explore-answers dl > * + * {
+  border-top: 1px solid var(--line);
+}
+
+.explore-answers dt {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.explore-answers dd {
+  white-space: pre-wrap;
+}
+
+.explore-foot {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+@media (max-width: 700px) {
+  .explore-needs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .explore-needs-rest {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

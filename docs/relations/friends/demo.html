@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>inflow · 朋友：两盏灯碰出一座小岛</title>
+<!-- 数据全部虚构。画面是时间的纯函数：地址后面加 #s=0&t=7.5 可以停在某一刻（s：0 连上 1 做成 2 灯回来）。 -->
+<style>
+  /* 取自 frontend/src/themes/sunny/tokens.css */
+  :root {
+    --ink: #17305c;
+    --shadow: #000;
+    --glow: #ffc928;
+    --glow-hot: #ffdb6b;
+    --on-glow: #2a2206;
+    --round-pill: 26px;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+    /* themes/dopamine/motion.js 的 grow {stiffness 140, damping 11}，换算成 linear() */
+    --grow: linear(0, .055, .19, .366, .553, .73, .88, .997, 1.077, 1.123, 1.139, 1.132, 1.109, 1.079, 1.048, 1.02, .998, .984, .977, .976, .979, .985, .991, .997, 1.001, 1.004, 1.005, 1.004, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { overflow: hidden; background: #171b45; font-family: var(--sans); -webkit-tap-highlight-color: transparent; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+
+  .pill {
+    position: fixed; top: max(20px, env(safe-area-inset-top)); left: 50%;
+    height: 52px; width: 52px; overflow: hidden;
+    border-radius: var(--round-pill); background: var(--shadow); color: var(--glow-hot);
+    transform: translateX(-50%) scale(0); opacity: 0;
+    transition: width .85s var(--grow), transform .85s var(--grow), opacity .2s;
+  }
+  .pill[data-on="true"] { transform: translateX(-50%) scale(1); opacity: 1; }
+  .face {
+    position: absolute; top: 0; left: 50%; height: 100%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 10px; padding: 0 8px 0 10px; white-space: nowrap;
+    font-size: 15px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .18s;
+  }
+  .face[data-on="true"] { opacity: 1; pointer-events: auto; transition-delay: .16s; }
+  .face svg { width: 34px; height: 34px; border-radius: 50%; flex: none; }
+  .face.end { padding-right: 20px; }
+  .face.dot { padding: 0 9px; }
+  .who { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #4bb4ff; color: #0b0d18; font-size: 15px; }
+  button { font: inherit; border: 0; cursor: pointer; }
+  .face button { height: 36px; padding: 0 15px; border-radius: 18px; font-size: 14px; font-weight: 600; transition: transform .16s; }
+  .face .yes { background: var(--glow); color: var(--on-glow); }
+  .face .no { background: transparent; color: #b9c0d6; padding: 0 8px; }
+  .face .yes[data-press="true"], .face button:active { transform: scale(.86); }
+
+  .pick {
+    position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    display: flex; gap: 4px; padding: 4px; border-radius: var(--round-pill); background: #fff;
+  }
+  .pick button { min-height: 40px; padding: 0 16px; border-radius: 20px; background: transparent; color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .pick button[aria-pressed="true"] { background: var(--glow); color: var(--on-glow); }
+  button:focus-visible { outline: 3px solid #4bb4ff; outline-offset: 2px; }
+  @media (max-width: 420px) { .face { font-size: 14px; gap: 7px; } .face button { padding: 0 12px; } }
+  @media (prefers-reduced-motion: reduce) { .pill, .face, .face button { transition: opacity .3s; } canvas { transition: opacity .3s; } }
+</style>
+
+<canvas id="view" role="img" aria-label="两座岛各亮着一盏灯，灯在海上碰到一起，冒出一座小岛，桥从两边搭过来"></canvas>
+
+<div class="pill" id="pill" role="status">
+  <div class="face" data-face="ask">
+    <svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" fill="#ffc3d5"/><circle cx="50" cy="50" r="20" fill="#ff8a3d"/><path d="M0 66 30 40 46 56 64 44 96 70V96H0Z" fill="#17305c"/></svg>
+    <span>有人也惦记着看日出</span>
+    <span><button class="no" type="button">先不了</button><button class="yes" type="button">想一起</button></span>
+  </div>
+  <div class="face dot" data-face="wait">
+    <svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" fill="#1b1d2a"/><circle cx="48" cy="48" r="19" fill="#ff8a3d"/><circle cx="48" cy="48" r="8" fill="#fff3c9"/></svg>
+  </div>
+  <div class="face end" data-face="met"><b class="who">屿</b><span>周屿，一起看日出</span></div>
+  <div class="face end" data-face="done">
+    <svg viewBox="0 0 96 96" aria-hidden="true"><rect width="96" height="96" fill="#6ec3ff"/><circle cx="50" cy="44" r="22" fill="#ffc928"/><path d="M0 70 30 46 46 60 64 48 96 72V96H0Z" fill="#17305c"/></svg>
+    <span>看日出，做成了</span>
+  </div>
+</div>
+
+<div class="pick" role="group" aria-label="重播">
+  <button type="button" data-scene="0">连上</button>
+  <button type="button" data-scene="1">做成了</button>
+  <button type="button" data-scene="2">灯回来了</button>
+</div>
+
+<script>
+// ---------- 参数 ----------
+// 主动画的时刻表（秒）
+const T = { ask: .9, tap: 3.1, land: 4.2, reply: 5.3, near: 6.25, meet: 6.45, rise: 6.5, clear: 6.85, bridge: 7.35, run: 8.35, five: 9.85, end: 11.6 };
+const PLANKS = 12, EACH = .06;
+const LONG = [T.end, 5.2, 4.2, 1.4];
+const C = { mine: "#ff8a3d", theirs: "#4bb4ff", both: "#ffc928", pink: "#ff7fa0", green: "#3ccb7f" };
+
+// ---------- 算式：spring、squash 与 forms/town/growth.js 相同 ----------
+const TAU = Math.PI * 2, RISE = 1.35;
+const clamp = (x) => Math.min(1, Math.max(0, x));
+const span = (t, a, b) => clamp((t - a) / (b - a));
+const mix = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => t * t * (3 - 2 * t);
+const spring = (t) => (t <= 0 ? 0 : t >= RISE ? 1 : 1 - Math.exp(-4.6 * t) * Math.cos(10.5 * t) * (1 - t / RISE));
+const squash = (tall) => [tall <= 0 ? 0 : 1 + (1 - tall) * .42, Math.max(0, tall)];
+const rand = (i) => { const x = Math.sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+const rgb = (hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
+const blend = (a, b, t) => { const [p, q] = [rgb(a), rgb(b)]; return `rgb(${p.map((v, i) => Math.round(mix(v, q[i], t)))})`; };
+const shade = (hex, k) => `rgb(${rgb(hex).map((v) => Math.round(Math.min(255, v * k)))})`;
+
+// ---------- 画布与投影 ----------
+const canvas = document.getElementById("view"), main = canvas.getContext("2d");
+let g = main, W, H, S, ox, oy, dpr, wide, night = 1;
+const SIN = .62, COS = .78;
+const P = (x, y, z = 0) => [ox + x * S, oy + y * S * SIN - z * S * COS];
+let mine, theirs, isle, art;
+
+const poly = (pts, fill) => { g.beginPath(); pts.forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath(); g.fillStyle = fill; g.fill(); };
+const tone = (hex, k = 1) => shade(hex, k * (1 - night * .27)); // 画布上活的东西，跟着天色变暗
+
+function blob(cx, cy, r, z, seed, scale = 1) {
+  const pts = Array.from({ length: 64 }, (_, i) => {
+    const a = (i / 64) * TAU, R = r * scale * (1 + .085 * Math.sin(2 * a + seed) + .06 * Math.sin(3 * a + seed * 2) + .025 * Math.sin(5 * a + seed * 3));
+    return P(cx + Math.cos(a) * R, cy + Math.sin(a) * R, z);
+  });
+  return pts;
+}
+const edge = (one, a, k = 1) => { const R = one.r * k * (1 + .085 * Math.sin(2 * a + one.seed) + .06 * Math.sin(3 * a + one.seed * 2)); return [one.x + Math.cos(a) * R, one.y + Math.sin(a) * R]; };
+
+function land({ x, y, r, seed }, paint, z = 0, deep = .16) {
+  poly(blob(x, y, r, z - .02, seed), paint("#e9b978"));
+  poly(blob(x, y, r, z + deep * .5, seed, .995), paint("#f5cd8e"));
+  poly(blob(x, y, r, z + deep, seed, .975), paint("#ffebbd"));
+  poly(blob(x, y, r, z + deep, seed, .84), paint("#62b85c"));
+  poly(blob(x, y, r, z + deep + .035, seed, .825), paint("#8fd678"));
+}
+
+// 立体的小东西：side 是 (dx, dy) 朝向；光从左前方来
+function box(x, y, z, w, d, h, yaw, wall, paint, { roof, up = .5, over = 1.14, win = 0, lit } = {}) {
+  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+  const at = (u, v, q, k = 1) => P(x + (u * w * c - v * d * s) * k / 2, y + (u * w * s + v * d * c) * k / 2, z + q);
+  const around = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const faces = around.map((a, i) => { const b = around[(i + 1) % 4], mu = (a[0] + b[0]) / 2, mv = (a[1] + b[1]) / 2; const n = [mu * c - mv * s, mu * s + mv * c]; return { a, b, n, light: .86 + .16 * (-n[0] * .8 + n[1] * .5) }; });
+  for (const f of faces.filter((f) => f.n[1] > 0.02)) {
+    if (!lit) poly([at(...f.a, 0), at(...f.b, 0), at(...f.b, h), at(...f.a, h)], paint(wall, f.light));
+    for (let row = 0; row < win; row++) for (const k of [.3, .7]) {
+      const on = (t) => [mix(f.a[0], f.b[0], t), mix(f.a[1], f.b[1], t)], lo = h * ((row + .3) / win), hi = h * ((row + .72) / win);
+      if (lit && rand(x * 31 + y * 17 + row * 5 + k + f.n[0]) > .72) continue;
+      poly([at(...on(k - .13), lo), at(...on(k + .13), lo), at(...on(k + .13), hi), at(...on(k - .13), hi)], lit ?? paint("#a5ddf5", f.light));
+    }
+  }
+  if (lit) return;
+  if (!roof) return poly(around.map((p) => at(...p, h)), paint(wall, 1.08));
+  for (const f of [...faces].sort((a, b) => a.n[1] - b.n[1])) poly([at(...f.a, h, over), at(...f.b, h, over), at(0, 0, h + up)], paint(roof, f.light * 1.02));
+}
+function ball(x, y, z, r, color, paint, k = 1) {
+  const [px, py] = P(x, y, z); r *= S;
+  const light = g.createRadialGradient(px - r * .35, py - r * .45, r * .1, px, py, r);
+  light.addColorStop(0, paint(color, 1.18 * k)); light.addColorStop(1, paint(color, .8 * k));
+  g.fillStyle = light; g.beginPath(); g.arc(px, py, r, 0, TAU); g.fill();
+}
+const shadow = (x, y, z, r) => { const [px, py] = P(x + r * .35, y, z); g.fillStyle = "rgb(23 48 92 / 20%)"; g.beginPath(); g.ellipse(px, py, r * S * 1.15, r * S * .6, 0, 0, TAU); g.fill(); };
+function tree(x, y, z, s, color, paint) { shadow(x, y, z, .2 * s); box(x, y, z, .06 * s, .06 * s, .25 * s, .4, "#8d5f46", paint); ball(x, y, z + .4 * s, .2 * s, color, paint); ball(x - .1 * s, y + .05, z + .32 * s, .13 * s, color, paint, 1.04); }
+function pine(x, y, z, s, paint) { shadow(x, y, z, .17 * s); for (const k of [0, 1, 2]) { const w = (.2 - k * .05) * s, b = z + (.08 + k * .15) * s, [l, r, t] = [P(x - w, y, b), P(x + w, y, b), P(x, y, b + .27 * s)], m = P(x + w * .15, y + w * .5, b); poly([l, m, t], paint("#2c9a72", 1.12)); poly([m, r, t], paint("#2c9a72", .84)); } }
+function peak(x, y, z, r, h, rock, paint, [fat, tall] = [1, 1]) {
+  r *= fat; h *= tall;
+  const ring = Array.from({ length: 7 }, (_, i) => { const a = i / 7 * TAU + .5; return [Math.cos(a) * (1 + .12 * Math.sin(i * 5)), Math.sin(a) * (1 + .12 * Math.sin(i * 5))]; });
+  const faces = ring.map((a, i) => ({ a, b: ring[(i + 1) % 7] })).map((f) => ({ ...f, n: [(f.a[0] + f.b[0]) / 2, (f.a[1] + f.b[1]) / 2] })).sort((a, b) => a.n[1] - b.n[1]);
+  const at = ([u, v], k) => P(x + u * r * (1 - k), y + v * r * (1 - k), z + h * k);
+  for (const { a, b, n } of faces) {
+    const light = .92 + .2 * (-n[0] * .8 + n[1] * .3);
+    poly([at(a, 0), at(b, 0), P(x, y, z + h)], paint(rock, light));
+    poly([at(a, .6), at([n[0] * .95, n[1] * .95], .5), at(b, .6), P(x, y, z + h)], paint("#ffffff", Math.min(1, light)));
+  }
+}
+
+// 空地：石板、栅栏、一根灯柱。灯自己另外画
+const POST = .62;
+function plot(x, y, z, s, paint) {
+  box(x, y, z, .98 * s, .98 * s, .05 * s, .3, "#d9d3e0", paint);
+  box(x, y, z + .05 * s, .8 * s, .8 * s, .012, .3, "#f6e6cb", paint);
+  const [c, q] = [Math.cos(.3), Math.sin(.3)];
+  for (const [u, v] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]]) box(x + (u * c - v * q) * .44 * s, y + (u * q + v * c) * .44 * s, z + .05 * s, .045 * s, .045 * s, .17 * s, .3, "#fffaf0", paint);
+  for (const [u, v, h] of [[.16, .16, 0], [.24, .2, .06]]) box(x + u * s, y + v * s, z + (.06 + h) * s, .2 * s, .1 * s, .06 * s, .5, "#e07a5f", paint);
+  box(x, y, z + .05 * s, .045 * s, .045 * s, (POST - .05) * s, .3, "#2b2f4a", paint);
+}
+// 看日出长成的那座：小山顶着一轮太阳
+function dawn(x, y, z, s, open, paint) {
+  if (open <= 0) return;
+  const [fat, tall] = squash(open);
+  box(x, y, z, .98 * s, .98 * s, .05 * s, .3, "#cfe8b8", paint);
+  const [px, py] = P(x + .1 * s, y - .1, z + 1.02 * s * tall);
+  const r = .3 * s * S * fat;
+  g.globalAlpha = .28; g.fillStyle = "#ffdb6b"; g.beginPath(); g.arc(px, py, r * 1.35, 0, TAU); g.fill(); g.globalAlpha = 1;
+  ball(x + .1 * s, y - .1, z + 1.02 * s * tall, .3 * s * fat, "#ffc928", paint);
+  peak(x - .06 * s, y + .02, z + .05 * s, .46 * s, 1.02 * s, "#8f8fb0", paint, [fat, tall]);
+  peak(x + .24 * s, y + .14, z + .05 * s, .25 * s, .52 * s, "#b3b0cc", paint, [fat, tall]);
+}
+
+// ---------- 两座岛上不动的东西，尺寸变了才画一次 ----------
+const things = {
+  mine: (paint, lit) => {
+    const { x, y } = mine, z = .2;
+    const b = (dx, dy, ...rest) => box(x + dx, y + dy, z, ...rest);
+    if (!lit) { pine(x - 1.62, y - .55, z, 1.2, paint); peak(x - .98, y - .95, z, .72, 1.25, "#8f8fb0", paint); pine(x - .5, y - 1.38, z, 1.15, paint); }
+    b(.02, -1.05, .5, .5, 1.05, .5, "#ff9fb6", paint, { roof: "#8d63ee", up: .55, win: 3, lit });
+    if (!lit) { tree(x + .62, y - 1.25, z, 1.25, "#43c07b", paint); tree(x - 1.75, y + .25, z, 1.1, "#ff86ab", paint); }
+    b(-1.05, .22, .66, .54, .5, .35, "#fff1d6", paint, { roof: "#ff6f61", up: .42, win: 1, lit });
+    if (!lit) { tree(x - .42, y + .2, z, 1, "#7ed36f", paint); }
+    b(-.28, .98, .56, .56, .72, .6, "#8fcbff", paint, { roof: "#ffc928", up: .4, win: 2, lit });
+    b(.62, 1.12, .6, .5, .42, .2, "#86e3b8", paint, { roof: "#ff5f8f", up: .36, win: 1, lit });
+    if (!lit) { tree(x - 1.02, y + 1.12, z, 1.05, "#43c07b", paint); pine(x + 1.18, y + 1.12, z, 1, paint); }
+  },
+  theirs: (paint, lit) => {
+    const { x, y } = theirs, z = .2;
+    const b = (dx, dy, ...rest) => box(x + dx, y + dy, z, ...rest);
+    if (!lit) { pine(x - .25, y - .95, z, .95, paint); tree(x + .95, y - .5, z, .95, "#43c07b", paint); }
+    b(.42, -.62, .42, .42, .95, .5, "#ffd566", paint, { roof: "#2aa9b8", up: .45, win: 3, lit });
+    b(.72, .22, .5, .44, .46, .3, "#cbb8ff", paint, { roof: "#ff8a3d", up: .36, win: 1, lit });
+    if (!lit) { tree(x + .12, y + .78, z, .95, "#ff86ab", paint); pine(x - .98, y + .35, z, .85, paint); }
+  },
+};
+
+function sprite(one, up, draw) {
+  const [cx, cy] = P(one.x, one.y), half = one.r * 1.6 * S, top = one.r * 1.2 * S + up * S, low = one.r * 1.15 * S;
+  const c = document.createElement("canvas");
+  c.width = Math.ceil(half * 2 * dpr); c.height = Math.ceil((top + low) * dpr);
+  const keep = g; g = c.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, -(cx - half) * dpr, -(cy - top) * dpr);
+  draw(); g = keep;
+  return { c, x: cx - half, y: cy - top, w: half * 2, h: top + low };
+}
+const flat = (from, color) => { const c = document.createElement("canvas"); c.width = from.c.width; c.height = from.c.height; const k = c.getContext("2d"); k.drawImage(from.c, 0, 0); k.globalCompositeOperation = "source-in"; k.fillStyle = color; k.fillRect(0, 0, c.width, c.height); return { ...from, c }; };
+const stamp = (s, alpha = 1) => { if (alpha <= .004) return; g.globalAlpha = Math.min(1, alpha); g.drawImage(s.c, s.x, s.y, s.w, s.h); g.globalAlpha = 1; };
+function soft(stops, size = 128) { const c = document.createElement("canvas"); c.width = c.height = size; const k = c.getContext("2d"), l = k.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2); stops.forEach(([a, b]) => l.addColorStop(a, b)); k.fillStyle = l; k.fillRect(0, 0, size, size); return c; }
+const halo = (hex) => { const [r, q, b] = rgb(hex); return soft([[0, "rgba(255,243,201,1)"], [.14, `rgba(${r},${q},${b},.75)`], [.42, `rgba(${r},${q},${b},.2)`], [1, `rgba(${r},${q},${b},0)`]]); };
+const glows = Object.fromEntries(Object.values(C).map((hex) => [hex, halo(hex)]));
+const mist = soft([[0, "rgba(196,200,240,.95)"], [.45, "rgba(170,174,226,.62)"], [1, "rgba(150,154,214,0)"]]);
+
+function sea([shore, mid, far]) {
+  const c = document.createElement("canvas"), q = .5; c.width = Math.ceil(W * q); c.height = Math.ceil(H * q);
+  const keep = g; g = c.getContext("2d"); g.scale(q, q);
+  const pool = (x, y, r, color, core) => { const [px, py] = P(x, y); const [a, b, d] = rgb(color); g.save(); g.translate(px, py); g.scale(1, SIN * 1.06); const l = g.createRadialGradient(0, 0, 0, 0, 0, r * S); l.addColorStop(0, `rgba(${a},${b},${d},1)`); l.addColorStop(core, `rgba(${a},${b},${d},1)`); l.addColorStop(1, `rgba(${a},${b},${d},0)`); g.fillStyle = l; g.beginPath(); g.arc(0, 0, r * S, 0, TAU); g.fill(); g.restore(); };
+  const spots = [[mine, 2], [isle, 3.4], [theirs, 2.25]];
+  const between = [[mine, isle], [isle, theirs]].map(([a, b]) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, r: 1.5 }));
+  for (const [o, k] of [...spots, ...between.map((o) => [o, 1.9])]) pool(o.x, o.y, o.r * k, far, .5);
+  for (const [o, k] of [[mine, 1.62], [theirs, 1.75]]) pool(o.x, o.y, o.r * k, mid, .58);
+  for (const o of [mine, theirs]) pool(o.x, o.y, o.r * 1.3, shore, .72);
+  g = keep; return c;
+}
+
+function resize() {
+  W = innerWidth; H = innerHeight; dpr = Math.min(devicePixelRatio || 1, 2);
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+  wide = W / H > 1.05;
+  if (wide) {
+    S = Math.min(W / 14, H / 7.4);
+    mine = { x: -3.75, y: 1.15, r: 2.35, seed: 1.1 }; isle = { x: 1, y: -.2, r: .82, seed: 4 }; theirs = { x: 4.85, y: -1.95, r: 1.55, seed: 2.6 };
+    mine.plot = [mine.x + 1.12, mine.y - .28]; theirs.plot = [theirs.x - .52, theirs.y + .16];
+  } else {
+    S = Math.min(W / 5.7, H / 10.6);
+    mine = { x: -.35, y: 4.7, r: 2.2, seed: 1.1 }; isle = { x: .55, y: -.35, r: .85, seed: 4 }; theirs = { x: -.35, y: -5, r: 1.6, seed: 2.6 };
+    mine.plot = [mine.x + 1.1, mine.y - .3]; theirs.plot = [theirs.x - .4, theirs.y + .2];
+  }
+  ox = W / 2; oy = H * (wide ? .56 : .52);
+  const link = (from) => { const a = Math.atan2(isle.y - from.y, isle.x - from.x); return [edge(from, a, .84), edge(isle, a + Math.PI, .8)]; };
+  mine.bridge = link(mine); theirs.bridge = link(theirs);
+
+  const day = (hex, k = 1) => shade(hex, k), none = () => "transparent";
+  const build = (name, one) => {
+    const ground = sprite(one, 1.9, () => land(one, day));
+    const full = sprite(one, 1.9, () => { land(one, day); things[name](day); });
+    return { ground: flat(ground, "#6f74b8"), full, dark: flat(full, "#171b45"), lit: sprite(one, 1.9, () => things[name](none, "#ffd98a")) };
+  };
+  art = { mine: build("mine", mine), theirs: build("theirs", theirs), night: sea(["#1f80c7", "#173085", "#1a1f61"]), day: sea(["#66e6e6", "#2994eb", "#2b70e0"]) };
+}
+
+// ---------- 灯、圈、火花 ----------
+function light(p, color, size, alpha = 1, core = 1) {
+  const [x, y] = p, r = size * S;
+  g.globalCompositeOperation = "lighter"; g.globalAlpha = clamp(alpha * (.35 + night * .65)); g.drawImage(glows[color], x - r, y - r, r * 2, r * 2);
+  g.globalCompositeOperation = "source-over"; g.globalAlpha = 1;
+  if (core) { g.fillStyle = color; g.beginPath(); g.arc(x, y, .085 * S * core, 0, TAU); g.fill(); g.fillStyle = "#fff3c9"; g.beginPath(); g.arc(x, y, .05 * S * core, 0, TAU); g.fill(); }
+}
+// 飞着的灯：顺着方向拉长
+function comet(at, p, color, size) {
+  for (let i = 7; i > 0; i--) { const q = p - i * .022; if (q > 0) light(at(q), color, size * (.6 - i * .05), .5 - i * .055, 0); }
+  const a = at(Math.max(0, p - .02)), b = at(p), long = 1 + Math.min(.6, Math.hypot(b[0] - a[0], b[1] - a[1]) / S * 1.6);
+  light(b, color, size, 1, 0);
+  g.save(); g.translate(...b); g.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); g.scale(long, 1 / Math.sqrt(long));
+  g.fillStyle = color; g.beginPath(); g.arc(0, 0, .13 * S, 0, TAU); g.fill(); g.fillStyle = "#fff3c9"; g.beginPath(); g.arc(0, 0, .075 * S, 0, TAU); g.fill(); g.restore();
+}
+function wave(x, y, t, from, reach, color, long = 1.3, z = 0) {
+  const p = (t - from) / long; if (p <= 0 || p >= 1) return;
+  const [px, py] = P(x, y, z), r = reach * S * (1 - (1 - p) ** 3);
+  g.globalAlpha = (1 - p) ** 2 * .85; g.strokeStyle = color; g.lineWidth = mix(4, .6, p); g.beginPath(); g.ellipse(px, py, r, r * SIN, 0, 0, TAU); g.stroke(); g.globalAlpha = 1;
+}
+function burst(p, t, from, n, speed, colors, seed = 0) {
+  const d = t - from; if (d <= 0 || d > 1.7) return;
+  for (let i = 0; i < n; i++) {
+    const life = .6 + rand(i + seed) * 1; if (d > life) continue;
+    const a = rand(i * 3 + seed) * TAU, v = speed * (.3 + rand(i * 7 + seed) * .7), slow = (1 - Math.exp(-2.4 * d)) / 2.4;
+    const x = p[0] + Math.cos(a) * v * slow * S, y = p[1] + (Math.sin(a) * v * .8 - speed * .45) * slow * S + 1.3 * d * d * S;
+    g.globalAlpha = clamp((life - d) * 3); g.fillStyle = colors[i % colors.length]; g.beginPath(); g.arc(x, y, (.028 + rand(i * 5) * .03) * S, 0, TAU); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+const arc = (a, b, high) => (p) => { const q = smooth(p); return P(mix(a[0], b[0], q), mix(a[1], b[1], q), mix(a[2], b[2], q) + Math.sin(q * Math.PI) * high); };
+
+// ---------- 桥与人 ----------
+const archAt = ([a, b], t) => [mix(a[0], b[0], t), mix(a[1], b[1], t), .2 + Math.sin(t * Math.PI) * .3];
+function bridge([a, b], t, rail) {
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1]), side = [(b[1] - a[1]) / long, (a[0] - b[0]) / long], w = .19;
+  const near = side[1] > 0 ? 1 : -1; // 朝着看的人的那一边后画
+  const pop = (i) => spring(t - T.bridge - i * EACH);
+  const at = (q, out, up = 0) => { const p = archAt([a, b], q); return P(p[0] + side[0] * out, p[1] + side[1] * out, p[2] + up); };
+  const fence = (s) => { for (let i = 0; i < PLANKS; i++) { const k = pop(i); if (k <= 0) continue; const [q, r] = [i / PLANKS, (i + 1) / PLANKS], h = .2 * k; g.lineCap = "round";
+    if (i % 2 === 0) { g.strokeStyle = tone("#fffaf0", .9); g.lineWidth = .035 * S; g.beginPath(); g.moveTo(...at(q, w * s)); g.lineTo(...at(q, w * s, h)); g.stroke(); }
+    g.strokeStyle = tone(rail); g.lineWidth = .05 * S; g.beginPath(); g.moveTo(...at(q, w * s, h)); g.lineTo(...at(r, w * s, h)); g.stroke(); } };
+  fence(-near);
+  for (let i = 0; i < PLANKS; i++) {
+    const k = pop(i); if (k <= 0) continue;
+    const [q, r] = [(i + .04) / PLANKS, (i + .96) / PLANKS], drop = (1 - k) * .55, half = w * Math.min(1.25, k);
+    const color = i % 2 ? "#e2b27a" : "#d29a5f";
+    poly([at(q, near * half, drop), at(r, near * half, drop), at(r, near * half, drop - .07), at(q, near * half, drop - .07)], tone(color, .72));
+    poly([at(q, -half, drop), at(q, half, drop), at(r, half, drop), at(r, -half, drop)], tone(color));
+  }
+  fence(near);
+}
+function person(x, y, z, shirt, hat, hop = 0, reach = 0) {
+  const s = 1.35, [fx, fy] = P(x, y, z); g.fillStyle = "rgb(23 48 92 / 26%)"; g.beginPath(); g.ellipse(fx, fy, .1 * S, .045 * S, 0, 0, TAU); g.fill();
+  z += hop;
+  const at = (dx, up) => { const p = P(x, y, z + up * s); return [p[0] + dx * s * S, p[1]]; };
+  if (reach) { g.strokeStyle = tone(shirt); g.lineWidth = .045 * S; g.lineCap = "round"; g.beginPath(); g.moveTo(...at(reach * .03, .17)); g.lineTo(...at(reach * .15, .31)); g.stroke(); }
+  poly([at(-.075, 0), at(.075, 0), at(.045, .21), at(-.045, .21)], tone(shirt));
+  ball(x, y, z + .255 * s, .062 * s, "#ffdcb8", tone);
+  poly([at(-.085, .285), at(.085, .285), at(.045, .3), at(.035, .345), at(-.035, .345), at(-.045, .3)], tone(hat));
+}
+// 路：从空地旁边，到岸，过桥，到小岛
+function walk(one, end, p) {
+  const [a, b] = one.bridge, z = .2, from = [one.plot[0] + (a[0] - one.plot[0]) * .45, one.plot[1] + (a[1] - one.plot[1]) * .45 + .28];
+  const legs = [[from[0], from[1], z], [a[0], a[1], z]]; for (let i = 1; i <= 8; i++) legs.push(archAt([a, b], i / 8)); legs.push([end[0], end[1], z]);
+  const long = legs.slice(1).map((q, i) => Math.hypot(q[0] - legs[i][0], q[1] - legs[i][1])); let left = p * long.reduce((s, v) => s + v, 0);
+  for (let i = 0; i < long.length; i++) { if (left <= long[i] || i === long.length - 1) { const k = clamp(left / long[i]); return legs[i].map((v, j) => mix(v, legs[i + 1][j], k)); } left -= long[i]; }
+}
+
+// 牌子，样子同 forms/town/signs.js
+function sign(text, x, y, z, dot, open) {
+  if (open <= 0) return;
+  const size = wide ? 14 : 12.5, [px, py] = P(x, y, z); g.save(); g.translate(px, py); g.scale(open, open);
+  g.font = `600 ${size}px "PingFang SC","Noto Sans CJK SC",sans-serif`; const long = g.measureText(text).width + size * 2.1, tall = size * 1.8;
+  g.globalAlpha = .95; g.fillStyle = "#fff"; g.beginPath(); g.roundRect(-long / 2, -tall / 2, long, tall, tall / 2); g.fill(); g.globalAlpha = 1;
+  g.fillStyle = dot; g.beginPath(); g.arc(-long / 2 + size * .9, 0, size * .34, 0, TAU); g.fill(); g.fillStyle = "#1b1d2a"; g.textBaseline = "middle"; g.fillText(text, -long / 2 + size * 1.5, .5); g.restore();
+}
+
+// ---------- 一帧 ----------
+const beat = (t) => { const q = ((t / 1.15) % 1 + 1) % 1; return Math.exp(-5 * q) + .45 * Math.exp(-7 * Math.max(0, q - .2)) * (q > .2); };
+
+// scene 0 连上；1 做成了；2 灯回来了；3 先不了。clock 一直走，只管水和呼吸
+function frame(scene, now, clock) {
+  const t = scene === 0 ? now : scene === 1 ? 99 : scene === 2 ? T.land + .8 : Math.min(now, .01) + 1.6;
+  const d = scene === 1 ? now : -1, back = scene === 2 ? now : -1, no = scene === 3 ? span(now, 0, .8) : 0;
+  const warm = Math.max(smooth(span(t, T.meet, T.meet + 2.6)), back >= 0 ? smooth(span(back, 0, 1.6)) : 0), noon = d >= 0 ? smooth(span(d, .2, 2)) : 0;
+  night = 1 - Math.max(warm * .72, noon);
+
+  g = main; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // 碰上的一下，画面轻轻震
+  const hit = t - T.meet; if (hit > 0 && hit < .35) g.translate(0, Math.sin(hit * 60) * 5 * (1 - hit / .35));
+
+  const sky = (stops, alpha) => { if (alpha <= 0) return; const l = g.createLinearGradient(0, 0, 0, H); stops.forEach(([a, c]) => l.addColorStop(a, c)); g.globalAlpha = alpha; g.fillStyle = l; g.fillRect(0, -10, W, H + 20); g.globalAlpha = 1; };
+  if (noon < 1) sky([[0, "#0a0c1e"], [.45, "#1c1d4a"], [1, "#3a2a66"]], 1);
+  sky([[0, "#3a2a66"], [.55, "#ff7fa0"], [1, "#ff8a3d"]], back >= 0 || noon ? 0 : 3 * warm * (1 - warm)); // 天亮前那一阵霞光
+  sky([[0, "#9db8ff"], [.52, "#ffc3d5"], [1, "#ffdcae"]], warm);
+  sky([[0, "#6ec3ff"], [.48, "#a9ddff"], [1, "#ffe6cf"]], noon);
+  g.fillStyle = "#fff"; for (let i = 0; i < 46; i++) { g.globalAlpha = (1 - warm) * (.25 + .5 * rand(i * 9)) * (.7 + .3 * Math.sin(clock * 1.4 + i)); g.beginPath(); g.arc(rand(i) * W, rand(i * 2 + 5) * H * .5, .6 + rand(i * 4) * .9, 0, TAU); g.fill(); }
+  g.globalAlpha = 1; if (night > 0) g.drawImage(art.night, 0, 0, W, H); if (night < 1) { g.globalAlpha = 1 - night; g.drawImage(art.day, 0, 0, W, H); }
+  // 水光
+  g.strokeStyle = "#fff"; g.lineWidth = 1.4; g.lineCap = "round";
+  for (let i = 0; i < 42; i++) { const a = rand(i * 3) * TAU, o = [mine, isle, theirs][i % 3], r = o.r * (1.25 + rand(i * 5) * (i % 3 === 1 ? 2.1 : .5)), [x, y] = P(o.x + Math.cos(a) * r + Math.sin(clock * .3 + i) * .08, o.y + Math.sin(a) * r); g.globalAlpha = .1 + .26 * Math.max(0, Math.sin(clock * 1.1 + i * 2.4)); g.beginPath(); g.moveTo(x, y); g.lineTo(x + .16 * S, y - .025 * S); g.stroke(); }
+  g.globalAlpha = 1;
+
+  const foam = (o, k, alpha) => { g.globalAlpha = alpha; g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); blob(o.x, o.y, o.r, 0, o.seed, k).forEach((p, i) => (i ? g.lineTo(...p) : g.moveTo(...p))); g.closePath(); g.stroke(); g.globalAlpha = 1; };
+  const clear = smooth(span(t, T.clear, T.clear + 1.1));
+
+  // 对方的岛：连上以前只有一团影子
+  if (clear < 1) stamp(art.theirs.ground, (1 - clear) * .5);
+  if (clear > 0) { foam(theirs, 1.06 + .02 * Math.sin(clock * 1.2 + 1), clear * .6); stamp(art.theirs.full, clear); stamp(art.theirs.dark, clear * night * .32); stamp(art.theirs.lit, clear * night); }
+  foam(mine, 1.05 + .02 * Math.sin(clock * 1.2), .55); foam(mine, 1.17 + .025 * Math.sin(clock * .9 + 2), .2);
+  stamp(art.mine.full); stamp(art.mine.dark, night * .32); stamp(art.mine.lit, night);
+
+  // 两块空地
+  const [mx, my] = mine.plot, [hx, hy] = theirs.plot, LOT = .92, FAR = .72, ISLE = .88, z = .2;
+  const homes = d >= 0 ? spring(d - 2.75) : 0;
+  if (homes > .02) dawn(mx, my, z, LOT, homes, tone); else plot(mx, my, z, LOT, tone);
+  if (clear > .5) { if (homes > .02) dawn(hx, hy, z, FAR, homes, tone); else plot(hx, hy, z, FAR, tone); }
+
+  // 小岛和桥
+  const up = t >= T.rise ? spring(t - T.rise) : 0, top = Math.min(0, up - 1) * .16, [ix, iy] = [isle.x, isle.y];
+  const made = d >= 0 ? spring(d - .45) : 0;
+  if (t > T.bridge) bridge(theirs.bridge, t, "#ffffff");
+  if (up > 0) {
+    const [fat] = squash(Math.min(1.15, up)), body = { ...isle, r: isle.r * Math.min(1, up * 1.6) * mix(1, fat, .5) };
+    g.globalAlpha = .55 * clamp(up); poly(blob(ix, iy, body.r, 0, isle.seed, 1.34), blend("#1f80c7", "#66e6e6", 1 - night * .7)); g.globalAlpha = 1;
+    foam(body, 1.1 + .03 * Math.sin(clock * 1.3), .7);
+    land(body, tone, top);
+    if (up > .3) made > .02 ? dawn(ix, iy, top + z, ISLE, made, tone) : plot(ix, iy, top + z, ISLE * Math.min(1, up), tone);
+  }
+  if (t > T.bridge) bridge(mine.bridge, t, "#ffffff");
+
+  // 两个人
+  const go = smooth(span(t, T.run, T.five - .15)), leap = t > 50 ? 0 : Math.sin(span(t, T.five - .15, T.five + .4) * Math.PI) * .34;
+  const cheer = d >= 0 ? Math.max(Math.abs(Math.sin(span(d, .9, 1.9) * TAU)), Math.abs(Math.sin(span(d, 3, 4) * TAU))) * .24 : 0;
+  const step = go > 0 && go < 1 ? Math.abs(Math.sin(clock * 13)) * .07 : 0, reach = leap > .05 || cheer > .05 ? 1 : 0;
+  const front = iy + .56;
+  const [ax, ay, az] = walk(mine, [ix - .19, front], go), [bx, by, bz] = walk(theirs, [ix + .19, front], go);
+  if (clear > .4) { g.globalAlpha = 1; person(bx, by, bz, "#4bb4ff", "#ff7fa0", step + leap + cheer, -reach); }
+  person(ax, ay, az, "#ff8a3d", "#ffc928", step + leap + cheer, reach);
+
+  // 雾：被那圈浪推开
+  if (clear < 1) for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * TAU, far = i % 3 === 0 ? .25 : .95, x = theirs.x + Math.cos(a) * theirs.r * far, y = theirs.y + Math.sin(a) * theirs.r * far + .1;
+    const lag = clamp((Math.hypot(x - ix, y - iy) - 2.4) / 4) * .55, out = smooth(span(t, T.clear + lag, T.clear + lag + .85)), way = [x - ix, y - iy].map((v) => v / Math.hypot(x - ix, y - iy));
+    const [px, py] = P(x + way[0] * out * 1.8 + Math.sin(clock * .45 + i) * .12, y + way[1] * out * 1.8, .32 + rand(i) * .35), r = S * (1 + rand(i * 3) * .55) * (1 + out * .5);
+    g.globalAlpha = (1 - out) * .62; g.drawImage(mist, px - r, py - r * .62, r * 2, r * 1.24);
+  }
+  g.globalAlpha = 1;
+
+  // ---------- 灯 ----------
+  const mineTop = [mx, my, z + POST * LOT + .06], theirTop = [hx, hy, z + POST * FAR + .06], SEA = .1;
+  const sync = smooth(span(t, .3, 1.7)), m = beat(clock), h = beat(clock + .55 * (1 - sync));
+  const rest = t < T.meet; // 灯还没碰上
+  const drift = (x, y, side) => P(x + side, y, SEA + Math.sin(clock * 2.1 + side * 9) * .035);
+
+  // 我的灯
+  if (t < T.tap + .16) {
+    const wind = smooth(span(t, T.tap - .02, T.tap + .16));
+    light(P(...mineTop), C.mine, 1.05 + m * .55 + wind * .5, .75 + m * .25, 1.3 - wind * .4);
+    if (t < T.tap) for (let k = 0; k < 2; k++) wave(mx, my, clock % 1.15 + k * 1.15, 0, 1.5, "#ffb68c", 1.9, z);
+  } else if (rest || back >= 0) {
+    if (back < 0) light(P(...mineTop), C.mine, .7, .4, .7);
+    if (back < .9) {
+      if (t < T.land) comet(arc(mineTop, [ix - .3, iy, SEA], 1.7), span(t, T.tap + .16, T.land), C.mine, 1.35);
+      else { const pull = smooth(span(t, T.near, T.meet)); const p = drift(ix, iy, -.3 * (1 - pull)); light([p[0], p[1] + .2 * S], C.mine, .55, .4, 0); light(p, C.mine, 1.15 + m * .3, 1, 1.5); wave(ix - .3, iy, t, T.land, 1.6, "#ff8a3d"); wave(ix - .3, iy, clock % 1.15, 0, .7, "#ffb68c", 1.15); }
+    } else {
+      // 打着水漂回家：两跳落在水上，第三跳回到灯柱
+      const at = (k) => [mix(ix - .3, mx, k), mix(iy, my, k)], hop = [[0, .36], [.36, .66], [.66, 1]], cut = [.9, 1.4, 1.85, 2.45], n = back < cut[1] ? 0 : back < cut[2] ? 1 : 2;
+      const a = at(hop[n][0]), b = at(hop[n][1]);
+      if (back < cut[3]) { const q = span(back, cut[n], cut[n + 1]); comet((p) => P(mix(a[0], b[0], p), mix(a[1], b[1], p), mix(SEA, n === 2 ? mineTop[2] : SEA, p) + Math.sin(p * Math.PI) * [.75, .5, .7][n]), q, C.mine, 1.2); }
+      else light(P(...mineTop), C.mine, 1.05 + m * .55 + .7 * (1 - span(back, cut[3], 3)), 1, 1.3);
+      wave(...at(.36), back, cut[1], .8, "#fff"); wave(...at(.66), back, cut[2], .8, "#fff"); wave(mx, my, back, cut[3], 1.7, "#ffc928", 1.2, z); burst(P(...mineTop), back, cut[3], 16, 1.5, [C.mine, C.both, "#fff"]);
+    }
+  }
+  // 对方的灯：连上之前只在雾里透出一点亮
+  if (back < 0 && rest) {
+    if (t < T.reply) { const k = (1 - no) * (.55 + h * .45); light(P(...theirTop), C.theirs, 1.1 + h * .6, k, (1 - no) * .9); }
+    else if (t < T.near) comet(arc(theirTop, [ix + .3, iy, SEA], 1.7), span(t, T.reply, T.near), C.theirs, 1.35);
+    else { const pull = smooth(span(t, T.near, T.meet)); light(drift(ix, iy, .3 * (1 - pull)), C.theirs, 1.3, 1, 1.5); wave(ix + .3, iy, t, T.near, 1.4, C.theirs); }
+  }
+  // 碰到一起
+  if (!rest && back < 0) {
+    const flash = 1 - span(t, T.meet, T.meet + .5);
+    if (flash > 0 && t < 50) light(P(ix, iy, .3), C.both, 1.5 + flash * 3.6, flash, 0);
+    [[0, 3.2, C.both], [.12, 4.6, C.pink], [.26, 6.4, "#fff"]].forEach(([lag, far, color]) => wave(ix, iy, t, T.meet + lag, far, color, 1.7));
+    burst(P(ix, iy, .2), t, T.meet, 44, 4.2, [C.mine, C.theirs, C.both, "#fff"]);
+    const lamp = [ix, iy, top + z + POST * ISLE + .06];
+    if (made < .02) { const rise = t < 50 ? spring(t - T.rise) : 1; light(P(ix, iy, mix(SEA, lamp[2], Math.max(0, rise))), C.both, 1.35 + m * .4, 1, 1.5); }
+    if (homes < .02) { const k = smooth(span(t, T.clear + .5, T.clear + 1.4)); light(P(...mineTop), C.both, .8 + m * .25, .4 + k * .5, 1); light(P(...theirTop), C.both, .7 + m * .2, k * .85, k * .9); }
+    burst(P(ix, front, z + 1.05), t, T.five + .06, 26, 2.3, [C.both, C.pink, C.green, "#fff"], 50);
+  }
+  // 做成：从小岛飞回两块空地
+  if (d >= 0) {
+    burst(P(ix, iy, .5), d, .5, 34, 3, [C.both, C.pink, C.theirs, "#fff"], 9); wave(ix, iy, d, .5, 2.4, C.both);
+    const from = [ix, iy, 1.2], q = span(d, 1.75, 2.8);
+    if (q > 0 && q < 1) { comet(arc(from, [mx, my, .4], 1.5), q, C.both, 1.2); comet(arc(from, [hx, hy, .4], 1.3), q, C.both, 1.2); }
+    for (const [x, y, s] of [[mx, my, 1], [hx, hy, 2]]) { burst(P(x, y, .4), d, 2.78, 22, 2.3, [C.both, C.pink, C.mine, "#fff"], s * 40); wave(x, y, d, 2.78, 1.7, C.both, 1.2, z); }
+  }
+
+  // 牌子
+  const name = back >= 0 || no ? 0 : t > 50 ? 1 : spring(t - T.clear - .75);
+  sign(`你 · ${homes > .5 ? 15 : 14} 件`, mine.x - (wide ? .35 : .95), mine.y, wide ? 2.55 : 2.4, C.mine, 1);
+  sign(`周屿 · ${homes > .5 ? 13 : 12} 件`, theirs.x + .2, theirs.y, 2.05, C.theirs, name);
+}
+
+// ---------- 灵动岛 ----------
+const pill = document.getElementById("pill"), faces = [...document.querySelectorAll(".face")], yes = document.querySelector(".yes");
+let shown;
+function say(face) {
+  if (shown === face) return; shown = face;
+  pill.dataset.on = Boolean(face);
+  if (!face) { pill.style.width = "52px"; faces.forEach((f) => (f.dataset.on = false)); return; }
+  faces.forEach((f) => { f.dataset.on = f.dataset.face === face; if (f.dataset.face === face) pill.style.width = `${Math.max(52, f.offsetWidth)}px`; });
+}
+function speak(scene, t) {
+  yes.dataset.press = scene === 0 && t > T.tap - .14 && t < T.tap + .06;
+  if (scene === 0) say(t < T.ask ? null : t < T.tap + .04 ? "ask" : t < T.clear + .75 ? "wait" : "met");
+  else if (scene === 1) say(t < .5 ? "met" : "done");
+  else if (scene === 2) say(t < .8 ? "wait" : null);
+  else say(null);
+}
+
+// ---------- 播放 ----------
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const STOPS = [[2, T.land + .6, T.end], [.01, 5.2], [.01, 4.2], [1.4]]; // 减少动态效果：只给几张定格，淡入淡出
+const picks = [...document.querySelectorAll(".pick button")];
+let scene = 0, from = 0, handle = 0, timers = [];
+function play(next, at = 0) {
+  scene = next; cancelAnimationFrame(handle); timers.forEach(clearTimeout); timers = [];
+  picks.forEach((b) => b.setAttribute("aria-pressed", String(Number(b.dataset.scene) === scene)));
+  if (still.matches) {
+    STOPS[scene].forEach((t, i) => timers.push(setTimeout(() => { canvas.style.opacity = 0; timers.push(setTimeout(() => { frame(scene, t, 0); speak(scene, t); canvas.style.opacity = 1; }, i ? 300 : 0)); }, i * 2200)));
+    return;
+  }
+  canvas.style.opacity = 1;
+  from = performance.now() - at * 1000;
+  const loop = (now) => {
+    const t = Math.max(0, (now - from) / 1000);
+    frame(scene, Math.min(t, LONG[scene]), t); speak(scene, t);
+    if (t < LONG[scene] + 6) handle = requestAnimationFrame(loop); // 演完再呼吸几秒就停，不空转
+  };
+  handle = requestAnimationFrame(loop);
+}
+function freeze(s, t) { cancelAnimationFrame(handle); timers.forEach(clearTimeout); scene = s; frame(s, t, t); speak(s, t); }
+
+picks.forEach((b) => b.addEventListener("click", () => play(Number(b.dataset.scene))));
+canvas.addEventListener("click", () => play(scene === 3 ? 0 : scene));
+yes.addEventListener("click", () => play(0, T.tap));
+document.querySelector(".no").addEventListener("click", () => play(3));
+still.addEventListener("change", () => play(0));
+let waiting; addEventListener("resize", () => { clearTimeout(waiting); waiting = setTimeout(() => { resize(); play(scene); }, 120); });
+
+resize();
+const asked = new URLSearchParams(location.hash.slice(1));
+if (asked.has("t")) freeze(Number(asked.get("s") ?? 0), Number(asked.get("t"))); else play(0);
+</script>
+</html>

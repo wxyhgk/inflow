@@ -1,0 +1,11 @@
+<g>
+  <path d="M0 70C28 64 68 64 96 70V96H0Z" fill="#14242D"/>
+  <path d="M15 38L52 24L71 72L33 85Z" fill="#0B141B" stroke="#0B141B" stroke-width="2.5" stroke-linejoin="round"/>
+  <path data-light="" d="M18 29L56 21.5L66 71L28 78.5Z" fill="#FFF3DC"/>
+  <path d="M27.5 39L46 35.4M29.5 48.5L42 46M31.5 58L36 57.1M34 68.5L41 67" fill="none" stroke="#D9783F" stroke-width="3" stroke-linecap="round"/>
+  <g transform="translate(43 66) rotate(40)">
+    <path d="M0 0C-2 -5 -6 -9 -5.5 -15H5.5C6 -9 2 -5 0 0Z" fill="#0B141B"/>
+    <path d="M-6.5 -18H6.5V-50C6.5 -58 -6.5 -58 -6.5 -50Z" fill="#0B141B"/>
+    <rect x="-6.5" y="-36" width="13" height="3.5" fill="#FFBF69"/>
+  </g>
+</g>

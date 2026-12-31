@@ -1,0 +1,529 @@
+.wall {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--night);
+}
+
+.wall-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.wall-canvas[hidden] {
+  display: none;
+}
+
+.wall-live {
+  z-index: 1;
+}
+
+/* 画面滑到新位置时会冲过一点，露出来的地方也是海 */
+.wall:not([data-show="walk"]) {
+  background: var(--metal);
+}
+
+.wall[data-show="table"] .wall-live {
+  touch-action: none; /* 要横着拨转盘 */
+}
+
+.wall > :not(.wall-canvas) {
+  z-index: 2;
+}
+
+/* ---------- 进来以前 ---------- */
+
+.wall-door {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 20px;
+  min-height: 100dvh;
+  padding: 24px var(--edge);
+}
+
+.wall-door form {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+  width: min(380px, 100%);
+}
+
+.wall-door form > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.wall-door input {
+  font-size: 24px;
+  letter-spacing: 0.3em;
+}
+
+.wall-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 140px));
+  gap: 12px;
+}
+
+.wall-tile.ui-button {
+  flex-direction: column;
+  aspect-ratio: 1;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--round-l);
+  background: var(--solid);
+  color: var(--ink);
+  font-weight: 600;
+  animation: wall-pop var(--grow-time) var(--grow-ease) backwards;
+}
+
+.wall-tile .wall-sign {
+  width: 60%;
+}
+
+.wall-near.ui-button {
+  min-height: 64px;
+  padding: 8px 28px 8px 16px;
+  border-radius: var(--round-pill);
+  font-size: 20px;
+  animation: wall-pop var(--grow-time) var(--grow-ease) backwards;
+}
+
+.wall-near .wall-sign {
+  width: 44px;
+}
+
+.wall-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.wall-dots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+
+.sign-gold {
+  fill: var(--glow);
+}
+
+.sign-lake {
+  fill: var(--metal);
+}
+
+.sign-flare {
+  fill: var(--flare);
+}
+
+.sign-ink {
+  fill: var(--hair);
+}
+
+.sign-paper {
+  fill: var(--paper);
+}
+
+/* 分开以后留下的 */
+.wall-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 640px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wall-shelf li {
+  --n: 0; /* 第几件，写在 style 里 */
+  animation: wall-pop var(--grow-time) var(--grow-ease) backwards;
+  animation-delay: calc(var(--grow-time) * 0.08 * var(--n));
+}
+
+.wall-shelf canvas {
+  display: block;
+  width: 92px;
+}
+
+@keyframes wall-pop {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+
+/* ---------- 怎么摆、报数 ---------- */
+
+.wall-top {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  translate: -50%;
+  pointer-events: none;
+}
+
+.wall-map {
+  position: relative;
+  border-radius: 24px;
+  background: var(--bezel);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: auto;
+  transition: width var(--morph-time) var(--morph-ease), height var(--morph-time) var(--morph-ease);
+  animation: wall-pop var(--grow-time) var(--grow-ease);
+}
+
+.wall-block,
+.wall-spot {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--bezel);
+  font: 700 13px/1 ui-rounded, system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.wall-block {
+  top: 0;
+  left: 0;
+  z-index: 1;
+  border-radius: 5px;
+  touch-action: none;
+  cursor: grab;
+  transition:
+    translate var(--morph-time) var(--morph-ease),
+    width var(--morph-time) var(--morph-ease),
+    height var(--morph-time) var(--morph-ease),
+    scale var(--press-time) var(--press-ease);
+}
+
+.wall-map[data-open="true"] .wall-block {
+  border-radius: 10px;
+  font-size: 20px;
+}
+
+.wall-block[data-mine="true"] {
+  box-shadow: 0 0 0 2.5px var(--paper);
+}
+
+.wall-block[data-lifted="true"] {
+  z-index: 2;
+  scale: 1.1;
+  cursor: grabbing;
+  transition: scale var(--press-time) var(--press-ease);
+}
+
+.wall-spot {
+  border: 2px dashed var(--paper);
+  border-radius: 10px;
+  background: none;
+  color: var(--paper);
+  font-size: 16px;
+  opacity: 0.6;
+  transition: scale var(--press-time) var(--press-ease), opacity var(--fade-time) var(--fade-ease);
+  animation: wall-pop var(--grow-time) var(--grow-ease) backwards;
+}
+
+/* 两块之间的缝：平时不画，拖到那儿才亮 */
+.wall-spot[data-taken="true"] {
+  border-style: solid;
+  opacity: 0;
+}
+
+.wall-spot[data-aim="true"] {
+  background: var(--glow);
+  color: var(--on-glow);
+  opacity: 1;
+  scale: 1.06;
+}
+
+.wall-seat {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  margin: 0;
+  padding: 4px 18px;
+  border-radius: var(--round-pill);
+  background: var(--bezel);
+  color: var(--paper);
+  font-weight: 600;
+  white-space: nowrap;
+  animation: wall-pop var(--grow-time) var(--grow-ease);
+}
+
+/* 在别的页面上：过去和自己的另一块屏拼在一起 */
+.wall-invite.ui-button {
+  justify-self: center;
+  background: var(--solid);
+  color: var(--ink);
+  animation: wall-pop var(--grow-time) var(--grow-ease);
+}
+
+.wall-invite .wall-sign {
+  width: 30px;
+}
+
+.wall-card {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  left: 12px;
+  display: grid;
+  justify-items: center;
+  padding: 6px 14px;
+  border-radius: var(--round-pill);
+  background: var(--paper);
+  color: var(--bezel);
+}
+
+.wall-whose {
+  display: none;
+  margin: 2px 0 4px;
+  padding: 3px;
+  border-radius: var(--round-pill);
+  background: var(--bezel);
+}
+
+.wall-whose .ui-button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 0;
+  background: none;
+  color: var(--paper);
+  font-size: 14px;
+}
+
+.wall-whose .ui-button[aria-pressed="true"] {
+  background: var(--glow);
+  color: var(--on-glow);
+}
+
+.wall-card svg {
+  display: none;
+  width: 168px;
+}
+
+.wall-card strong {
+  font: 600 20px/32px ui-rounded, system-ui, sans-serif;
+  letter-spacing: 0.08em;
+}
+
+.wall-pick {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--round-pill);
+  background: var(--solid);
+}
+
+.wall-pick .ui-button {
+  flex-direction: column;
+  gap: 0;
+  width: 78px;
+  padding: 4px;
+  border: 0;
+  border-radius: calc(var(--round-pill) - 4px);
+  background: none;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.wall-pick .ui-button[aria-pressed="true"] {
+  background: var(--glow);
+  color: var(--on-glow);
+}
+
+.wall-pick .wall-sign {
+  width: 34px;
+}
+
+.wall-foot {
+  position: absolute;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  translate: -50%;
+  animation: wall-pop var(--grow-time) var(--grow-ease);
+}
+
+@media (min-width: 700px) and (min-height: 600px) {
+  .wall-card {
+    padding: 12px;
+    border-radius: var(--round-l);
+  }
+
+  .wall-card svg {
+    display: block;
+  }
+
+  .wall-whose {
+    display: flex;
+  }
+
+  .wall-card strong {
+    font-size: 28px;
+  }
+}
+
+@media (max-width: 700px) {
+  .wall > .wall-card {
+    top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+  }
+
+  .wall-pick .ui-button {
+    width: 66px;
+    font-size: 12px;
+  }
+
+  .wall-tiles {
+    grid-template-columns: repeat(2, minmax(0, 150px));
+  }
+}
+
+/* ---------- 调整 ---------- */
+
+.wall-panel {
+  position: absolute;
+  top: calc(max(12px, env(safe-area-inset-top)) + 72px);
+  left: 50%;
+  display: grid;
+  gap: 10px;
+  width: min(300px, calc(100% - 24px));
+  max-height: calc(100dvh - 180px);
+  padding: 16px 20px;
+  overflow: auto;
+  translate: -50%;
+  border-radius: 28px;
+  background: var(--solid);
+  color: var(--ink);
+  text-align: center;
+  animation: wall-pop var(--grow-time) var(--grow-ease);
+}
+
+/* 二维码和四位数 */
+.wall-panel .wall-card {
+  position: static;
+  justify-self: center;
+  padding: 10px 16px;
+  border-radius: var(--round-l);
+}
+
+.wall-panel .wall-card svg {
+  display: block;
+  width: 148px;
+}
+
+.wall-panel .wall-whose {
+  display: flex;
+}
+
+.wall-panel .wall-card strong {
+  font-size: 28px;
+}
+
+.wall-row {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+.wall-again {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  border-color: transparent;
+  background: var(--solid);
+  color: var(--ink);
+}
+
+.wall-error {
+  position: fixed;
+  inset: auto 12px 12px;
+  z-index: 51;
+}
+
+/* ---------- 现成的演示 ---------- */
+
+.wall-name {
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 14px;
+  margin: 0;
+  padding: 6px 14px;
+  border-radius: var(--round-pill);
+  background: var(--bezel);
+  color: var(--paper);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.shows {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 340px));
+  align-content: center;
+  justify-content: center;
+  gap: 28px;
+  min-height: 100dvh;
+  padding: 80px var(--edge) 32px;
+}
+
+.shows-one {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 24px;
+  border-radius: 36px;
+  background: var(--solid);
+  color: var(--ink);
+  animation: wall-pop var(--grow-time) var(--grow-ease) backwards;
+}
+
+.shows-one h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 28px;
+}
+
+.shows-one .wall-sign {
+  width: 48px;
+}
+
+.shows-one a {
+  display: block;
+  width: 100%;
+  border-radius: 24px;
+  background: var(--paper);
+  color: var(--bezel);
+}
+
+.shows-one a svg {
+  display: block;
+  width: 100%;
+}
+
+@media (max-width: 720px) {
+  .shows {
+    grid-template-columns: minmax(0, 340px);
+  }
+}

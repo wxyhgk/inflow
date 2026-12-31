@@ -1,0 +1,10 @@
+# FoloToy AI Passport，8 MB Flash。照抄官方 Arduino 库的 extras/partitions.csv（MIT），不要改。
+# cardid 从 0x356000 开始，放着这块胸牌的身份数据：别移动它，别让其它分区盖住它，
+# 上传时 Erase All Flash Before Sketch Upload 一定选 Disabled，否则会被清空。
+# 第一次上传会换掉出厂的启动程序和分区表，上传前先备份整块 Flash（见 board/PROTOCOL.md）。
+# Name, Type, SubType, Offset, Size, Flags
+nvs,data,nvs,0x9000,0x5000,
+otadata,data,ota,0xe000,0x2000,
+factory,app,factory,0x10000,0x300000,
+cardid,data,nvs,0x356000,0x4000,
+coredump,data,coredump,0x35a000,0x10000,

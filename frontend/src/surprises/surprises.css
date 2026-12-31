@@ -1,0 +1,66 @@
+.surprises {
+  display: grid;
+  gap: 16px;
+}
+
+.surprises > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.surprises-make {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+}
+
+.surprises-quiet {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.surprises ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 42%), 1fr));
+  gap: 32px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.surprises li {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+/* 最近的一份占一整行 */
+.surprises li:first-child {
+  grid-column: 1 / -1;
+}
+
+.surprises-toy {
+  width: min(180px, 40vw);
+  height: min(180px, 40vw);
+}
+
+.surprises li:first-child .surprises-toy {
+  width: min(320px, 82vw);
+  height: min(320px, 82vw);
+}
+
+.surprises-words {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 8px;
+  max-width: 26em;
+}
+
+.surprises li:first-child .surprises-words {
+  min-height: 112px;
+}

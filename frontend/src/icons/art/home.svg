@@ -1,0 +1,9 @@
+<g>
+  <path d="M0 66C16 56 30 58 44 62C60 54 80 54 96 64V96H0Z" fill="#35505A"/>
+  <path d="M62 31C55 26 68 21 62 14" fill="none" stroke="#D9783F" stroke-width="4" stroke-linecap="round"/>
+  <path d="M57 36H67V56H57Z" fill="#0B141B"/>
+  <path d="M43.5 31.5C45 30 47 30 48.5 31.5L77 55C79.5 57 78 60 75 60H71V80H21V60H17C14 60 12.5 57 15 55Z" fill="#0B141B"/>
+  <path d="M0 78C26 72 68 72 96 78V96H0Z" fill="#14242D"/>
+  <rect data-light="" x="37.5" y="50" width="17" height="17" rx="2" fill="#FFF3DC"/>
+  <path d="M46 50V67M37.5 58.5H54.5" fill="none" stroke="#0B141B" stroke-width="2.5"/>
+</g>

@@ -1,0 +1,17 @@
+__pycache__/
+.pytest_cache/
+node_modules/
+frontend/dist/
+backend/data/
+e2e/output/
+channels/data/
+.claude/
+.DS_Store
+*.lock.db
+footage/raw/
+footage/cut/
+video/audio.wav
+video/frames/
+ios/build/
+**/xcuserdata/
+secrets.h

@@ -1,0 +1,203 @@
+.conn-people {
+  display: grid;
+  gap: 12px;
+}
+
+.conn-people [data-status="accepted"] {
+  color: var(--dawn);
+}
+
+.conn-bio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--text-s);
+  color: var(--ink-2);
+}
+
+.conn-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+/* 单条连接 */
+
+.conn-body {
+  display: grid;
+  gap: 32px;
+}
+
+.conn-body:focus,
+.conn-layers > li:focus,
+.conn-deep-head > div:focus {
+  outline: none;
+}
+
+.conn-pending {
+  display: grid;
+  gap: 16px;
+}
+
+.conn-opening {
+  color: var(--ink-2);
+}
+
+.conn-opening q {
+  color: var(--ink);
+}
+
+.conn-simulate {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px dashed var(--sim);
+  border-radius: var(--round-m);
+}
+
+.conn-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.conn-chat {
+  display: grid;
+  gap: 12px;
+}
+
+.conn-leave {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+/* 深度链接 */
+
+.conn-deep {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border-radius: var(--round-l);
+  background: var(--surface);
+}
+
+.conn-deep-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.conn-deep-rings {
+  flex: 0 0 96px;
+}
+
+.conn-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 24px;
+}
+
+.conn-layers {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conn-layers > li {
+  display: grid;
+  gap: 12px;
+  padding-block: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.conn-layers h3 span {
+  margin-right: 4px;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+
+.conn-layers > li[data-state="later"] {
+  gap: 4px;
+  color: var(--ink-2);
+}
+
+.conn-later,
+.conn-keys {
+  font-size: var(--text-s);
+}
+
+.conn-prompt {
+  font-family: var(--serif);
+  font-size: var(--text-l);
+  line-height: 1.6;
+}
+
+.conn-form {
+  display: grid;
+  gap: 12px;
+}
+
+.conn-answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.conn-answers dt {
+  margin-bottom: 4px;
+  font-size: var(--text-s);
+  color: var(--ink-2);
+}
+
+.conn-answers dd {
+  white-space: pre-wrap;
+}
+
+.conn-together {
+  display: grid;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.conn-first-step {
+  color: var(--glow-ink);
+  font: var(--title) var(--text-xl)/1.5 var(--serif);
+  white-space: pre-wrap;
+}
+
+.conn-review {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+
+.conn-review summary {
+  cursor: pointer;
+  color: var(--lake);
+}
+
+.conn-review .conn-layers {
+  margin-top: 12px;
+}
+
+@media (max-width: 640px) {
+  .conn-deep {
+    padding: 16px;
+  }
+
+  .conn-answers {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}

@@ -1,0 +1,79 @@
+.quotes {
+  display: grid;
+  gap: 4px;
+  max-width: 34em;
+  margin: 8px 0;
+}
+
+.quotes blockquote {
+  margin: 0;
+  font: var(--text-l)/1.6 var(--serif);
+  text-wrap: balance;
+}
+
+.quotes figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.quotes details {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.quotes summary {
+  width: fit-content;
+  min-height: 44px;
+  line-height: 44px;
+  cursor: pointer;
+}
+
+.quotes details p {
+  white-space: pre-line;
+}
+
+/* 居中的地方，署名和原文也跟着居中 */
+:is(.memory-words, .tree-status) .quotes {
+  justify-items: center;
+  text-align: center;
+}
+
+:is(.memory-words, .tree-status) .quotes :is(figcaption, summary) {
+  justify-content: center;
+  margin-inline: auto;
+}
+
+/* 记完一件事以后，这句话压在画面上 */
+.tree-status .quotes {
+  margin: 0;
+}
+
+.tree-status:has(.quotes) {
+  padding: 12px 24px;
+  border-radius: var(--round-l);
+}
+
+/* 窄屏左下角是走近、拉远两个圆，让开它们 */
+@media (max-width: 700px) {
+  .tree-status:has(.quotes) {
+    margin-bottom: 64px;
+  }
+}
+
+/* 首页上每天一句 */
+.quotes-today {
+  max-width: 17em;
+  margin: 12px 0;
+  font-family: var(--serif);
+  text-wrap: balance;
+}
+
+.quotes-today small {
+  display: block;
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}

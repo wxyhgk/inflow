@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>LifeTreeServer</key>
+	<string>$(LIFETREE_SERVER)</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_lifelist._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>用来找到同一个 Wi-Fi 里正在运行 inflow 的 Mac，并读取和保存你记下的事。</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>按住光球说话时录音，发给同一个 Wi-Fi 里的 Mac 听成文字。录音不保存。</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>UIUserInterfaceStyle</key>
+	<string>Dark</string>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+</dict>
+</plist>

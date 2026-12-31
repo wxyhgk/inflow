@@ -1,0 +1,89 @@
+.live-link {
+  display: inline-flex;
+  align-items: center;
+}
+
+.live-link .live-orb {
+  width: 34px;
+  height: 34px;
+  margin: -4px -4px -4px -6px;
+}
+
+.live-link:active .live-orb {
+  transform: scale(0.8);
+}
+
+.live-link .live-orb {
+  transition: transform var(--grow-time) var(--grow-ease);
+}
+
+/* 铺满屏幕，但只在底下放东西：岛还看得见 */
+.live-room {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 24px 24px 28px;
+  outline: none;
+}
+
+.live-room .live-orb {
+  width: min(240px, 58vw, 34vh);
+  aspect-ratio: 1;
+  animation: live-in var(--grow-time) var(--grow-ease);
+  transition: transform var(--grow-time) var(--grow-ease);
+}
+
+.live-room:is([data-state="connecting"], [data-state="ended"]) .live-orb {
+  transform: scale(0.72);
+}
+
+@keyframes live-in {
+  from {
+    transform: scale(0);
+  }
+}
+
+.live-state,
+.live-noted {
+  padding: 4px 18px;
+  border-radius: var(--round-pill);
+  background: var(--solid);
+  text-align: center;
+}
+
+.live-state {
+  min-width: 6em;
+}
+
+.live-noted {
+  max-width: min(22em, 100%);
+  background: var(--glow);
+  color: var(--on-glow);
+  font: var(--title) 20px/1.6 var(--serif);
+  animation: live-in var(--grow-time) var(--grow-ease);
+}
+
+.live-room .ui-notice {
+  max-width: 32em;
+}
+
+.live-where {
+  padding: 0 12px;
+  border-radius: var(--round-pill);
+  background: var(--solid);
+  font-size: 13px;
+}
+
+.live-actions {
+  display: flex;
+  gap: 12px;
+}
+
+.live-actions .ui-button:not(.ui-button-primary) {
+  background: var(--solid);
+}

@@ -1,0 +1,13 @@
+.ties-people,
+.ties-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ties-people .ui-button {
+  padding-left: 8px;
+}

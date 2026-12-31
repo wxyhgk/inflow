@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>两盏灯都亮，潮就退了</title>
+<style>
+  /* 颜色取自 frontend/src/themes/sunny/tokens.css */
+  :root {
+    --sky-day: linear-gradient(#6ec3ff 0, #a9ddff 48%, #ffe6cf 100%);
+    --ink: #17305c; --solid: #ffffff; --round-pill: 26px;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--sky-day); }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; cursor: pointer; }
+  button {
+    position: fixed; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    padding: 0 22px; height: 44px; border: 0; border-radius: var(--round-pill); background: var(--solid); color: var(--ink);
+    font: 600 15px var(--sans); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .3s;
+  }
+  button.on, button:focus-visible { opacity: 1; pointer-events: auto; }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+</style>
+<canvas role="img" aria-label="两座小岛各亮起一盏灯，海水退下去，中间露出一条沙路，两个小人走到中间，那里长出第三盏灯"></canvas>
+<button type="button">再看一次</button>
+<script>
+"use strict";
+// 整个画面只由时间 t 决定：frame(t)。地址后面加 #t=4.2 会停在那一刻，方便检查。
+const T = {
+  mine: 0.6,            // 我的灯
+  theirs: 1.7,          // 对方的灯：两盏都亮，后面的才会发生
+  near: [2.5, 1.5],     // 两座岛靠近
+  ebb: [2.9, 2.5],      // 退潮
+  walk: [4.7, 2.0],     // 从两头走过来
+  meet: 6.8,            // 走到了，长出第三盏灯
+  end: 8.4,             // 演完，海浪再动几秒就停
+  rest: 13,
+};
+const C = {
+  pink: "#ff7fa0", blue: "#4bb4ff", gold: "#ffc928", hot: "#ffdb6b", orange: "#ff8a3d", green: "#3ccb7f", white: "#fffaf0", ink: "#17305c",
+  sand: "#ffebbd", wet: "#f2cd92", grass: "#a8e378", leaf: "#43c07b", pine: "#2c9a72", trunk: "#8d5f46", road: "#f6e6cb",
+};
+
+// ---------- 小工具 ----------
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+const inOut = (t) => (t = clamp(t), t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+const out = (t) => 1 - (1 - clamp(t)) ** 3;
+// 和 themes/dopamine/motion.js 同一种弹簧
+function spring(t, stiffness = 140, damping = 11) {
+  if (t <= 0) return 0;
+  const w = Math.sqrt(stiffness), z = damping / (2 * w), d = w * Math.sqrt(1 - z * z);
+  return 1 - Math.exp(-z * w * t) * (Math.cos(d * t) + (z * w / d) * Math.sin(d * t));
+}
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const mix = (a, b, t) => { const [p, q] = [rgb(a), rgb(b)]; return "#" + p.map((v, i) => Math.round(v + (q[i] - v) * t).toString(16).padStart(2, "0")).join(""); };
+const lit = (c, k) => (k > 0 ? mix(c, "#ffffff", k) : mix(c, "#4a3a86", -k)); // 亮面偏白，暗面偏紫，像黏土
+const alpha = (c, a) => `rgba(${rgb(c).join()},${a})`;
+const dice = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+
+// ---------- 画布与镜头 ----------
+const canvas = document.querySelector("canvas");
+const again = document.querySelector("button");
+const g = canvas.getContext("2d");
+const TILT = 0.62, RISE = 0.8; // 斜着往下看
+let W, H, D, U, axis, sprites, sea;
+let ox = 0, oy = 0; // 画布中心
+const at = (x, y, z = 0) => [ox + x * U, oy + y * U * TILT - z * U * RISE];
+
+function poly(c, points, fill) {
+  c.beginPath();
+  points.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+  c.closePath();
+  c.fillStyle = fill;
+  c.fill();
+}
+
+// ---------- 岛 ----------
+const ISLES = [
+  { r: 2.35, wob: [[2, .09, .4], [3, .06, 1.9], [5, .03, .3]], lamp: C.pink, seed: 11,
+    lands: [[-1.15, -.75, 1.0, "#ffb3c6"], [-1.0, .9, .85, "#ffe3a6"], [.55, -1.05, .8, "#9fc6a6"]],
+    road: [[-1.35, -.1], [-.4, .15], [.7, .05], [2.2, 0]],
+    things: [["peak", .35, -1.3], ["house", -1.35, -.72, C.pink, C.orange], ["bloom", -.62, -1.15], ["bloom", -1.95, -.2], ["tower", -.35, -.45, "#fff1d6", "#4a86f0"], ["palm", -1.35, 1.1], ["palm", -.75, 1.42], ["tree", 1.15, -.75], ["house", -.35, .82, "#ffd566", "#2fae7c"], ["tent", .75, .95], ["plot", -1.35, .42]] },
+  { r: 2.05, wob: [[2, .08, 2.2], [3, .07, .2], [4, .035, 1.1]], lamp: C.blue, seed: 29,
+    lands: [[.9, -.7, .95, "#f8bd62"], [.95, .75, .8, "#cfc4ee"], [-.4, .95, .7, "#ffe3a6"]],
+    road: [[1.2, 0], [.4, -.12], [-.6, .05], [-1.9, 0]],
+    things: [["autumn", .75, -1.2], ["autumn", 1.4, -.55], ["house", .1, -.82, "#8fcbff", "#ff6f61"], ["pine", -.8, -.85], ["pine", -1.1, -.55], ["wheel", 1.0, .1], ["tower", .35, .62, "#86e3b8", "#ff5f8f"], ["tree", 1.25, .95], ["house", -.6, .92, "#fff1d6", "#4a86f0"], ["tree", -.05, 1.35]] },
+];
+const edge = ({ r, wob }, a) => r * (1 + wob.reduce((s, [n, k, p]) => s + k * Math.sin(n * a + p), 0));
+const RING = 84;
+const ring = (isle, grow, cx, cy, wave = 0, t = 0) => Array.from({ length: RING }, (_, i) => {
+  const a = (i / RING) * Math.PI * 2;
+  const r = edge(isle, a) + grow + wave * Math.sin(a * 9 + t * 1.3 + isle.seed) * .6 + wave * Math.sin(a * 5 - t * .9);
+  return at(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+});
+
+// ---------- 岛上的东西：只画一次，存成图 ----------
+const SUN = [-0.62, 0.45]; // 光从左前方来
+function shadow(c, x, y, r, a = .2) {
+  const [px, py] = at(x + r * .45, y + r * .12);
+  c.fillStyle = `rgba(38,30,96,${a})`;
+  c.beginPath(); c.ellipse(px, py, r * U * 1.15, r * U * TILT * .95, 0, 0, 7); c.fill();
+}
+function ball(c, x, y, z, r, color) {
+  const [px, py] = at(x, y, z), R = r * U;
+  const f = c.createRadialGradient(px - R * .4, py - R * .45, R * .1, px, py, R * 1.05);
+  f.addColorStop(0, lit(color, .38)); f.addColorStop(.5, color); f.addColorStop(1, lit(color, -.32));
+  c.fillStyle = f; c.beginPath(); c.arc(px, py, R, 0, 7); c.fill();
+}
+// 一段段圆台叠起来
+function lathe(c, x, y, rows, color) {
+  for (let i = 1; i < rows.length; i++) {
+    const [[r0, z0], [r1, z1]] = [rows[i - 1], rows[i]];
+    const [bx, by] = at(x, y, z0), [tx, ty] = at(x, y, z1);
+    const wide = Math.max(r0, r1, .001) * U;
+    const f = c.createLinearGradient(bx - wide, 0, bx + wide, 0);
+    f.addColorStop(0, lit(color, .1)); f.addColorStop(.3, lit(color, .3)); f.addColorStop(.62, color); f.addColorStop(1, lit(color, -.34));
+    c.fillStyle = f; c.beginPath();
+    c.ellipse(bx, by, r0 * U, r0 * U * TILT, 0, 0, Math.PI);
+    c.lineTo(tx - r1 * U, ty);
+    c.ellipse(tx, ty, r1 * U, r1 * U * TILT, 0, Math.PI, Math.PI * 2);
+    c.closePath(); c.fill();
+  }
+  const [r, z] = rows.at(-1);
+  if (r > .02) { const [px, py] = at(x, y, z); c.fillStyle = lit(color, .34); c.beginPath(); c.ellipse(px, py, r * U, r * U * TILT, 0, 0, 7); c.fill(); }
+}
+function corners(x, y, w, d, yaw) {
+  const [k, s] = [Math.cos(yaw), Math.sin(yaw)];
+  return [[-w, -d], [w, -d], [w, d], [-w, d]].map(([a, b]) => [x + a * k - b * s, y + a * s + b * k]);
+}
+const faces = (pts) => pts.map((p, i) => {
+  const q = pts[(i + 1) % 4], long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+  const n = [(q[1] - p[1]) / long, (p[0] - q[0]) / long];
+  return { p, q, n, tone: .14 + (n[0] * SUN[0] + n[1] * SUN[1]) * .34 };
+}).filter(({ n }) => n[1] > .01);
+function house(c, x, y, wall, roof, size = 1, yaw = .5) {
+  const [w, d, h, top] = [.3 * size, .24 * size, .42 * size, .3 * size];
+  shadow(c, x, y, .4 * size);
+  const base = corners(x, y, w, d, yaw);
+  for (const { p, q, tone } of faces(base)) {
+    poly(c, [at(...p), at(...q), at(...q, h), at(...p, h)], lit(wall, tone - .1));
+    const on = (k, z) => at(p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k, z);
+    poly(c, [on(.2, h * .42), on(.42, h * .42), on(.42, h * .78), on(.2, h * .78)], "#a5ddf5");
+    poly(c, [on(.6, 0), on(.82, 0), on(.82, h * .62), on(.6, h * .62)], lit(roof, -.1));
+  }
+  const eave = corners(x, y, w * 1.22, d * 1.26, yaw);
+  c.lineJoin = "round"; c.lineWidth = .05 * U;
+  for (const { p, q, tone } of faces(eave)) {
+    c.strokeStyle = lit(roof, tone);
+    poly(c, [at(...p, h), at(...q, h), at(x, y, h + top)], lit(roof, tone));
+    c.stroke();
+  }
+}
+const THINGS = {
+  house: (c, x, y, wall, roof) => house(c, x, y, wall, roof),
+  tower(c, x, y, wall, roof) {
+    shadow(c, x, y, .34);
+    lathe(c, x, y, [[.27, 0], [.23, .85]], wall);
+    lathe(c, x, y, [[.29, .85], [.29, .95]], C.white);
+    lathe(c, x, y, [[.31, .95], [.02, 1.45]], roof);
+    for (const z of [.3, .62]) { const [px, py] = at(x - .03, y + .22, z); c.fillStyle = "#4a86f0"; c.beginPath(); c.roundRect(px - .05 * U, py - .09 * U, .1 * U, .15 * U, .05 * U); c.fill(); }
+    ball(c, x, y, 1.47, .055, C.gold);
+  },
+  peak(c, x, y) {
+    shadow(c, x, y, .8, .16);
+    lathe(c, x + .5, y + .12, [[.46, 0], [.03, .78]], "#8f8fb0");
+    lathe(c, x, y, [[.72, 0], [.24, 1.0]], "#a7a5c6");
+    lathe(c, x, y, [[.25, .98], [.02, 1.36]], "#ffffff");
+  },
+  tree(c, x, y) { shadow(c, x, y, .3); lathe(c, x, y, [[.05, 0], [.04, .3]], C.trunk); ball(c, x, y, .5, .28, C.leaf); ball(c, x + .16, y + .05, .38, .17, "#7ed36f"); },
+  bloom(c, x, y) { shadow(c, x, y, .36); lathe(c, x, y, [[.06, 0], [.045, .34]], C.trunk); ball(c, x - .14, y, .52, .24, "#ff86ab"); ball(c, x + .1, y, .62, .3, "#ff9dbb"); ball(c, x + .2, y + .05, .43, .18, "#ffc2d4"); },
+  autumn(c, x, y) { shadow(c, x, y, .38); lathe(c, x, y, [[.06, 0], [.045, .34]], C.trunk); ball(c, x, y, .62, .33, "#ff8a3d"); ball(c, x + .22, y + .04, .46, .2, "#ffc23b"); },
+  pine(c, x, y) { shadow(c, x, y, .26); lathe(c, x, y, [[.05, 0], [.05, .16]], C.trunk); for (const [r, z] of [[.28, .14], [.22, .36], [.15, .57]]) lathe(c, x, y, [[r, z], [.02, z + .36]], C.pine); },
+  palm(c, x, y) {
+    shadow(c, x, y, .3);
+    lathe(c, x, y, [[.06, 0], [.04, .8]], "#b9794a");
+    const [px, py] = at(x, y, .82);
+    for (let i = 0; i < 7; i++) {
+      const a = i * .9 + .2, [dx, dy] = [Math.cos(a) * .5 * U, Math.sin(a) * .27 * U];
+      c.fillStyle = lit("#2fb887", dy < 0 ? -.12 : .1 - .05 * (i % 3)); c.beginPath(); c.moveTo(px, py);
+      c.quadraticCurveTo(px + dx * .5 - dy * .3, py + dy * .5 - .26 * U, px + dx, py + dy + .06 * U);
+      c.quadraticCurveTo(px + dx * .5 + dy * .3, py + dy * .5 - .02 * U, px, py); c.fill();
+    }
+    ball(c, x, y + .05, .77, .06, C.orange);
+  },
+  tent(c, x, y) {
+    shadow(c, x, y, .34);
+    poly(c, [at(x - .34, y + .2), at(x + .16, y + .26), at(x, y, .46)], lit(C.orange, .12));
+    poly(c, [at(x + .16, y + .26), at(x + .36, y - .06), at(x, y, .46)], lit(C.orange, -.22));
+    poly(c, [at(x - .15, y + .222), at(x + .02, y + .243), at(x, y, .32)], "#8a3d2e");
+  },
+  wheel(c, x, y) {
+    shadow(c, x, y, .4);
+    const [px, py] = at(x, y, .72), R = .5 * U;
+    c.lineCap = "round"; c.strokeStyle = C.white; c.lineWidth = .07 * U;
+    for (const s of [-1, 1]) { const [qx, qy] = at(x + s * .26, y + .04); c.beginPath(); c.moveTo(px, py); c.lineTo(qx, qy); c.stroke(); }
+    c.strokeStyle = C.pink; c.lineWidth = .075 * U; c.beginPath(); c.arc(px, py, R, 0, 7); c.stroke();
+    c.strokeStyle = alpha("#ffffff", .85); c.lineWidth = .025 * U;
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 4; c.beginPath(); c.moveTo(px - Math.cos(a) * R, py - Math.sin(a) * R); c.lineTo(px + Math.cos(a) * R, py + Math.sin(a) * R); c.stroke(); }
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; const cc = [C.gold, C.blue, C.green, C.orange][i % 4]; c.fillStyle = cc; c.beginPath(); c.arc(px + Math.cos(a) * R, py + Math.sin(a) * R + .04 * U, .085 * U, 0, 7); c.fill(); }
+    c.fillStyle = C.gold; c.beginPath(); c.arc(px, py, .08 * U, 0, 7); c.fill();
+  },
+  plot(c, x, y) { // 还没做的事：一块空地
+    poly(c, corners(x, y, .32, .24, .3).map((p) => at(...p)), "#e9d2a8");
+    c.setLineDash([.08 * U, .07 * U]); c.strokeStyle = C.white; c.lineWidth = .04 * U; c.stroke(); c.setLineDash([]);
+  },
+};
+
+function paintIsle(isle, flip) {
+  const c = document.createElement("canvas"), size = Math.ceil(U * 7);
+  c.width = c.height = size * D;
+  const p = c.getContext("2d");
+  p.scale(D, D);
+  const was = [ox, oy];
+  [ox, oy] = [size / 2, size / 2];
+  const grass = ring(isle, -.42, 0, 0);
+  poly(p, grass.map(([x, y]) => [x, y + .05 * U]), "#7fbf62"); // 草坪的厚度
+  poly(p, grass, C.grass);
+  p.save(); p.clip();
+  for (const [x, y, r, color] of isle.lands) {
+    const [px, py] = at(x, y);
+    p.save(); p.translate(px, py); p.scale(1, TILT);
+    const f = p.createRadialGradient(0, 0, 0, 0, 0, r * 1.35 * U);
+    f.addColorStop(0, color); f.addColorStop(.55, alpha(color, .9)); f.addColorStop(1, alpha(color, 0));
+    p.fillStyle = f; p.fillRect(-3 * U, -3 * U, 6 * U, 6 * U); p.restore();
+  }
+  // 小路朝着对方那边
+  const turn = ([x, y]) => { const a = Math.atan2(axis[1], axis[0]); const [k, s] = [Math.cos(a), Math.sin(a)]; return at(x * k - y * s, x * s + y * k); };
+  p.lineCap = p.lineJoin = "round"; p.strokeStyle = C.road; p.lineWidth = .24 * U;
+  p.beginPath(); isle.road.forEach((q, i) => { const s = turn(q); i ? p.lineTo(...s) : p.moveTo(...s); }); p.stroke();
+  p.restore();
+  // 灯前面留空：离海边那条路太近的不画
+  const [fx, fy] = [axis[0] * flip, axis[1] * flip];
+  for (const [name, x, y, ...rest] of isle.things.toSorted((a, b) => a[2] - b[2])) {
+    const ahead = x * fx + y * fy, aside = Math.abs(x * fy - y * fx);
+    if (ahead > .5 && aside < .5) continue;
+    if (Math.hypot(x, y) > edge(isle, Math.atan2(y, x)) - .5) continue;
+    THINGS[name](p, x, y, ...rest);
+  }
+  [ox, oy] = was;
+  return { image: c, size };
+}
+
+// ---------- 海：软边的一片 ----------
+function paintSea() {
+  const c = document.createElement("canvas");
+  c.width = canvas.width; c.height = canvas.height;
+  const p = c.getContext("2d");
+  p.scale(D, D);
+  const blob = (k, color) => {
+    const pts = Array.from({ length: 120 }, (_, i) => {
+      const a = (i / 120) * Math.PI * 2;
+      const r = k + .16 * Math.sin(a * 5 + 1) + .1 * Math.sin(a * 11 + 2) + .05 * Math.sin(a * 23);
+      const [u, v] = [Math.cos(a) * (5.0 + r), Math.sin(a) * (1.75 + r)];
+      return at(u * axis[0] - v * axis[1], u * axis[1] + v * axis[0]);
+    });
+    poly(p, pts, color);
+  };
+  for (let i = 0; i < 22; i++) blob(2.75 - i * .055, "rgba(43,112,224,.13)");
+  for (let i = 0; i < 16; i++) blob(2.0 - i * .07, "rgba(41,148,235,.12)");
+  return c;
+}
+
+function fit() {
+  D = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  canvas.width = Math.round(W * D); canvas.height = Math.round(H * D);
+  const tall = H > W * 1.05;
+  const a = tall ? -1.24 : -.13; // 窄屏上斜着放
+  axis = [Math.cos(a), Math.sin(a)];
+  U = tall ? Math.min(W / 8, H / 10.4) : Math.min(W / 15.6, H / 7.4);
+  ox = W / 2; oy = H * (tall ? .5 : .53);
+  sprites = ISLES.map((isle, i) => paintIsle(isle, i ? -1 : 1));
+  sea = paintSea();
+}
+
+// ---------- 中间那条沙路 ----------
+const SEGMENTS = 44;
+function lane(a, b) { // 岸到岸，微微弯一点
+  const side = [-axis[1], axis[0]];
+  return (s, across = 0) => {
+    const bend = Math.sin(s * Math.PI * 2) * .2 + across;
+    return [a[0] + (b[0] - a[0]) * s + side[0] * bend, a[1] + (b[1] - a[1]) * s + side[1] * bend];
+  };
+}
+// 水位 level：1 满潮，0 退完。两头高、中间低，所以从两头往中间露出来
+function bank(way, level, extra, t) {
+  const half = (s) => {
+    const m = Math.abs(2 * s - 1);
+    const above = .16 + .8 * m ** 1.5 - level;
+    if (above <= -.02) return 0;
+    return ((.32 + .62 * m ** 5) * Math.sqrt(clamp((above + .02) / .18)) + extra) * (1 + .05 * Math.sin(s * 31 + t) + .05 * Math.sin(s * 17 + 2));
+  };
+  const runs = [];
+  let run = null;
+  for (let i = 0; i <= SEGMENTS; i++) {
+    const s = i / SEGMENTS, w = half(s);
+    if (w <= 0) { run = null; continue; }
+    if (!run) runs.push(run = []);
+    run.push([s, w]);
+  }
+  return runs.filter((r) => r.length > 1).map((r) => {
+    const tip = (k, dir) => (r[k][0] <= 0 || r[k][0] >= 1 ? [] : [at(...way(clamp(r[k][0] + dir * .035 * Math.min(1, r[k][1] * 3))))]);
+    return [...r.map(([s, w]) => at(...way(s, w))), ...tip(r.length - 1, 1), ...r.toReversed().map(([s, w]) => at(...way(s, -w))), ...tip(0, -1)];
+  });
+}
+
+// ---------- 灯、小人 ----------
+function glow(x, y, z, r, color, a) {
+  const [px, py] = at(x, y, z), f = g.createRadialGradient(px, py, 0, px, py, r * U);
+  f.addColorStop(0, alpha(color, a)); f.addColorStop(.35, alpha(color, a * .42)); f.addColorStop(1, alpha(color, 0));
+  g.fillStyle = f; g.beginPath(); g.arc(px, py, r * U, 0, 7); g.fill();
+}
+function lamp(x, y, on, color, size = 1, up = 1) {
+  if (up <= .01) return;
+  shadow(g, x, y, .2 * size * Math.min(up, 1), .22);
+  const h = .8 * size * up, fat = 1 + (1 - up) * .5;
+  lathe(g, x, y, [[.16 * size * fat, 0], [.11 * size * fat, .1 * size]], C.white);
+  lathe(g, x, y, [[.045 * size * fat, .1 * size], [.045 * size * fat, h]], C.white);
+  ball(g, x, y, h + .17 * size, .2 * size * (1 + .32 * (on - clamp(on))) * Math.min(1, up + .1), mix("#c9d3e6", color, clamp(on)));
+  if (on > .02) ball(g, x - .02, y, h + .19 * size, .1 * size * clamp(on), lit(color, .72));
+}
+function person(x, y, shirt, hair, hop, squash) {
+  shadow(g, x, y, .13, .26);
+  const [px, py] = at(x, y);
+  g.save(); g.translate(px, py - hop * U); g.scale(1 + squash * .5, 1 - squash); g.translate(-px, -py);
+  lathe(g, x, y, [[.13, 0], [.145, .12], [.085, .36]], shirt);
+  ball(g, x, y, .47, .135, "#ffdcb8");
+  const [hx, hy] = at(x, y, .5);
+  g.fillStyle = hair; g.beginPath(); g.arc(hx, hy, .142 * U, Math.PI * .98, Math.PI * 2.02); g.quadraticCurveTo(hx, hy - .06 * U, hx - .142 * U, hy); g.fill();
+  g.restore();
+}
+
+// 顶上那颗「岛」：先一盏，两盏都亮才撑开
+function pill(t) {
+  const both = spring(t - T.theirs, 195, 17), wide = spring(t - T.ebb[0] - .5, 195, 17) - spring(t - T.meet - .5, 195, 21);
+  const one = spring(t - T.meet - .5, 195, 21);
+  const h = 38, w = 38 + 20 * both + 74 * wide - 20 * one, y = Math.max(22, H * .035), x = W / 2;
+  g.fillStyle = "#0a0c16"; g.beginPath(); g.roundRect(x - w / 2, y, w, h, h / 2); g.fill();
+  const dot = (cx, color, r) => { if (r <= 0) return; g.fillStyle = color; g.beginPath(); g.arc(cx, y + h / 2, r, 0, 7); g.fill(); };
+  const left = x - w / 2 + 19, on = clamp(spring(t - T.mine), 0, 1.3);
+  dot(left, mix(mix("#30344c", C.pink, clamp(on)), C.gold, clamp(one)), 6.5 * (.8 + .2 * on));
+  dot(left + 20 * clamp(both, 0, 1.2) * (1 - one), mix(C.blue, C.gold, clamp(one)), 6.5 * clamp(both, 0, 1.2) * (one < .98 ? 1 : 0));
+  const show = clamp(wide * 1.6 - .6);
+  if (show > 0) { g.globalAlpha = show; g.fillStyle = "#fff"; g.font = '600 15px "PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif'; g.textBaseline = "middle"; g.fillText("退潮了", left + 38, y + h / 2 + .5); g.globalAlpha = 1; }
+}
+
+const GLINTS = (() => { const r = dice(71); return Array.from({ length: 54 }, () => [r() * 2 - 1, r() * 2 - 1, r() * 6.3, .6 + r() * .7]); })();
+const DOTS = (() => { const r = dice(37); return Array.from({ length: 18 }, (_, i) => [r() * 6.28, .55 + r() * .75, [C.pink, C.blue, C.gold, C.orange, C.green][i % 5], .7 + r() * .6]); })();
+const CLOUDS = [[.13, .17, 1, 0], [.86, .13, .8, 2], [.94, .74, .62, 4]];
+
+function sky(day) {
+  const fill = (stops, a) => {
+    const f = g.createLinearGradient(0, 0, 0, H);
+    stops.forEach(([k, c]) => f.addColorStop(k, c));
+    g.globalAlpha = a; g.fillStyle = f; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+  };
+  fill([[0, "#9db8ff"], [.52, "#ffc3d5"], [1, "#ffdcae"]], 1); // --sky-warm
+  if (day > 0) fill([[0, "#6ec3ff"], [.48, "#a9ddff"], [1, "#ffe6cf"]], day); // --sky-day
+}
+
+// ---------- 一帧 ----------
+function frame(t) {
+  g.setTransform(D, 0, 0, D, 0, 0);
+  const level = 1 - inOut((t - T.ebb[0]) / T.ebb[1]);
+  const day = smooth(T.ebb[0], T.ebb[0] + T.ebb[1] + .6, t);
+  const breath = Math.sin(t * 1.5) * .025;
+  const mine = spring(t - T.mine), theirs = spring(t - T.theirs);
+  const gap = 9 - 1.55 * spring(t - T.near[0], 34, 8.2);
+  const lean = [-.505, .495];
+  const [a, b] = lean.map((k) => [axis[0] * gap * k, axis[1] * gap * k]);
+  const place = [a, b];
+  const shore = ISLES.map((isle, i) => {
+    const s = i ? -1 : 1, r = edge(isle, Math.atan2(axis[1] * s, axis[0] * s)) - .36;
+    return [place[i][0] + axis[0] * s * r, place[i][1] + axis[1] * s * r];
+  });
+  const way = lane(...shore);
+
+  sky(day);
+  for (const [x, y, s, k] of CLOUDS) {
+    const [px, py] = [W * x + Math.sin(t * .12 + k) * 10, H * y], S = Math.min(W, H * 1.2) * .05 * s;
+    for (const [dx, dy, r] of [[-1.1, .2, .7], [1.2, .22, .62], [-.35, -.15, 1], [.5, 0, .85]]) {
+      const f = g.createRadialGradient(px + dx * S - r * S * .3, py + dy * S - r * S * .5, r * S * .1, px + dx * S, py + dy * S, r * S);
+      f.addColorStop(0, "#fff"); f.addColorStop(.7, "#fbfbff"); f.addColorStop(1, "#dcdff2");
+      g.fillStyle = f; g.beginPath(); g.arc(px + dx * S, py + dy * S, r * S, 0, 7); g.fill();
+    }
+  }
+  g.drawImage(sea, 0, 0, W, H);
+
+  // 浅水、细浪、白沫、湿沙、干沙，一层层铺：岛和路因此连成一片
+  const beach = .02 + .24 * (1 - level) + breath;
+  for (let k = 0; k < 7; k++) {
+    const color = k < 3 ? "rgba(60,176,240,.3)" : "rgba(102,230,230,.36)";
+    ISLES.forEach((isle, i) => poly(g, ring(isle, beach + 1.05 - k * .14, ...place[i], .02, t), color));
+    bank(way, level - .34 + k * .035, .62 - k * .085, t).forEach((p) => poly(g, p, color));
+  }
+  g.lineWidth = Math.max(1, .022 * U);
+  for (let k = 0; k < 3; k++) {
+    const p = (t * .16 + k / 3) % 1;
+    g.strokeStyle = `rgba(255,255,255,${.6 * Math.sin(p * Math.PI)})`;
+    ISLES.forEach((isle, i) => { const pts = ring(isle, beach + .2 + p * 1.05, ...place[i], .03, t); g.beginPath(); pts.forEach((q, j) => (j ? g.lineTo(...q) : g.moveTo(...q))); g.closePath(); g.stroke(); });
+  }
+  g.lineCap = "round";
+  for (const [x, y, k, s] of GLINTS) {
+    const [u, v] = [x * 6.2, y * 3.1];
+    const [px, py] = at(u * axis[0] - v * axis[1], u * axis[1] + v * axis[0]);
+    g.strokeStyle = `rgba(255,255,255,${.5 * Math.max(0, Math.sin(t * 1.1 + k))})`;
+    g.beginPath(); g.moveTo(px - .07 * U * s, py + .015 * U); g.lineTo(px + .07 * U * s, py - .015 * U); g.stroke();
+  }
+  const layer = (grow, lv, extra, color) => {
+    ISLES.forEach((isle, i) => poly(g, ring(isle, beach + grow, ...place[i], .018, t), color));
+    bank(way, lv, extra, t * .6).forEach((p) => poly(g, p, color));
+  };
+  layer(.15, level - .03, .12, "#ffffff");
+  layer(.03, level, .02, C.wet);
+  // 沙子干得比水退得慢
+  const dry = 1 - inOut((t - T.ebb[0] - .45) / T.ebb[1]);
+  ISLES.forEach((isle, i) => poly(g, ring(isle, -.1 + .27 * (1 - dry), ...place[i]), C.sand));
+  bank(way, dry + .02, -.05, 0).forEach((p) => poly(g, p, C.sand));
+
+  sprites.forEach(({ image, size }, i) => {
+    const [px, py] = at(...place[i]);
+    g.drawImage(image, px - size / 2, py - size / 2, size, size);
+  });
+
+  // 贝壳留在路上
+  [[.2, .17, C.pink], [.33, -.15, C.white], [.68, .16, C.orange], [.8, -.18, C.pink]].forEach(([s, side, color], i) => {
+    const k = clamp(spring(t - T.ebb[0] - 1.75 - (.5 - Math.abs(s - .5)) * 1.2 - i * .06), 0, 1.4);
+    if (k) ball(g, ...way(s, side), .04, .055 * k, color);
+  });
+
+  // 站在路上的都按远近画
+  const post = [way(-.03, -.42), way(1.03, -.42)];
+  const go = clamp((t - T.walk[0]) / T.walk[1]);
+  const gone = go < .5 ? 2 * go * go * .92 + go * .08 : 1 - (2 * (1 - go) ** 2 * .92 + (1 - go) * .08);
+  const since = t - T.meet;
+  const jump = since > 0 && since < .42 ? Math.sin((since / .42) * Math.PI) * .26 : 0;
+  const land = since > .42 ? .22 * Math.exp(-(since - .42) * 9) * Math.cos((since - .42) * 22) : since > -.12 && since < 0 ? .12 : 0;
+  const hop = (k) => (go > 0 && go < 1 ? Math.abs(Math.sin(go * 21 + k)) * .075 : 0);
+  const appear = [spring(t - T.mine - .1), spring(t - T.theirs - .1)];
+  const cast = [
+    [post[0], () => lamp(...post[0], mine, C.pink)],
+    [post[1], () => lamp(...post[1], theirs, C.blue)],
+  ];
+  const mid = way(.5, -.2), up = clamp(spring(since - .12, 195, 13), 0, 1.4);
+  cast.push([mid, () => lamp(...mid, up, C.gold, .92, up)]);
+  [[-.07, .4, C.pink, "#5a3b2e", 0], [1.07, .6, C.blue, "#2b2f4a", 1.3]].forEach(([from, to, shirt, hair, k], i) => {
+    if (appear[i] <= .01) return;
+    const p = way(from + (to - from) * gone, .1);
+    cast.push([p, () => person(...p, shirt, hair, jump + hop(k), land + (1 - Math.min(appear[i], 1.2)) * .6)]);
+  });
+  cast.sort((p, q) => p[0][1] - q[0][1]).forEach(([, draw]) => draw());
+
+  // 傍晚的颜色，退潮时一点点亮回来
+  if (day < 1) { g.globalCompositeOperation = "multiply"; g.fillStyle = `rgba(168,146,240,${.5 * (1 - day)})`; g.fillRect(0, 0, W, H); }
+  // 光：越暗越亮
+  g.globalCompositeOperation = "screen";
+  const dim = .34 + .66 * (1 - day);
+  const h = .97;
+  glow(...post[0], h, 1.15 * clamp(mine, 0, 1.2) + .01, C.pink, .95 * dim * clamp(mine));
+  glow(...post[1], h, 1.15 * clamp(theirs, 0, 1.2) + .01, C.blue, .95 * dim * clamp(theirs));
+  if (up > 0) glow(...mid, 1.0, 1.1 * up, C.gold, .5);
+  // 两道光从水上伸过去，在中间碰到
+  [[t - T.mine - .15, 0, "#ff9fb6"], [t - T.theirs - .1, 1, "#8fd0ff"]].forEach(([since, from, color]) => {
+    const reach = out(since / 1.0) * .5, fade = 1 - smooth(T.ebb[0] + .3, T.ebb[0] + 1.5, t);
+    if (reach <= 0 || fade <= 0) return;
+    for (let i = 0; i < 15; i++) {
+      const s = .06 + (i / 14) * .44;
+      if (s > reach) break;
+      const [x, y] = way(from ? 1 - s : s, Math.sin(i * 2.4 + t * 2.2) * .05);
+      const [px, py] = at(x, y);
+      g.fillStyle = alpha(color, fade * (.85 - s * .7) * (.75 + .25 * Math.sin(t * 5 + i)));
+      g.beginPath(); g.ellipse(px, py, (.26 - s * .16) * U, .04 * U, 0, 0, 7); g.fill();
+    }
+  });
+  g.globalCompositeOperation = "source-over";
+
+  // 碰到的那一下：一圈金光贴着地散开，几颗彩点
+  if (since > .1 && since < 1.5) {
+    const p = (since - .1) / 1.4, [cx, cy] = at(...way(.5, -.02));
+    for (const [late, wide] of [[0, 1.9], [.16, 1.25]]) {
+      const q = out(clamp((p - late) / (1 - late)));
+      if (q <= 0) continue;
+      g.strokeStyle = alpha(C.hot, .95 * (1 - q)); g.lineWidth = .09 * U * (1 - q * .6);
+      g.beginPath(); g.ellipse(cx, cy, wide * U * q, wide * U * TILT * q, 0, 0, 7); g.stroke();
+    }
+    for (const [dir, far, color, s] of DOTS) {
+      const q = out(p), high = .9 + Math.sin(Math.min(1, p * 1.15) * Math.PI) * 1.0 * s - p * .9;
+      const [px, py] = at(mid[0] + Math.cos(dir) * far * q * 1.3, mid[1] + Math.sin(dir) * far * q, Math.max(0, high));
+      g.fillStyle = color; g.globalAlpha = clamp((1 - p) * 2.2);
+      g.beginPath(); g.arc(px, py, .055 * U * s, 0, 7); g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  pill(t);
+}
+
+// ---------- 播放 ----------
+const quiet = matchMedia("(prefers-reduced-motion: reduce)");
+const pinned = () => { const m = /t=([\d.]+)/.exec(location.hash); return m && Number(m[1]); };
+let began = 0, running = 0, now = 0;
+function loop(clock) {
+  now = (clock - began) / 1000;
+  frame(now);
+  again.classList.toggle("on", now > T.end);
+  running = now < T.rest ? requestAnimationFrame(loop) : 0; // 演完就停，不空转
+}
+function play() {
+  cancelAnimationFrame(running); running = 0;
+  if (pinned() !== null) { now = pinned(); frame(now); return; }
+  if (quiet.matches) { // 减少动态效果：直接是结果，只淡入一下
+    now = T.rest; frame(now); again.classList.add("on");
+    canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+    return;
+  }
+  again.classList.remove("on");
+  began = performance.now();
+  running = requestAnimationFrame(loop);
+}
+canvas.addEventListener("click", play);
+again.addEventListener("click", play);
+addEventListener("hashchange", play);
+quiet.addEventListener("change", play);
+addEventListener("resize", () => { fit(); if (!running) frame(now); });
+fit();
+play();
+</script>
+</html>

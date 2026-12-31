@@ -1,0 +1,407 @@
+/* 一张名片 */
+
+.cards-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+  width: min(320px, 78vw);
+  min-height: 196px;
+  padding: 20px;
+  overflow: hidden;
+  border-radius: var(--round-l);
+  background:
+    radial-gradient(circle at 104% 108%, color-mix(in srgb, var(--glow) 85%, transparent) 0 34%, transparent 34.6%),
+    radial-gradient(circle at 74% 118%, color-mix(in srgb, var(--paper) 40%, transparent) 0 30%, transparent 30.6%),
+    linear-gradient(135deg, color-mix(in srgb, hsl(var(--hue) var(--avatar-back)) 62%, var(--paper)), hsl(var(--hue) var(--avatar-back)));
+  color: hsl(var(--hue) var(--avatar-ink));
+  text-align: left;
+}
+
+.cards-card > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cards-card strong {
+  min-width: 0;
+  font-size: 26px;
+  line-height: 1.3;
+}
+
+.cards-card .ui-avatar {
+  border: 3px solid var(--paper);
+}
+
+.cards-card > p {
+  align-self: end;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.cards-card .cards-none {
+  font-weight: 400;
+}
+
+.cards-back {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  transform: rotateY(180deg);
+}
+
+.cards-back i {
+  position: absolute;
+  inset: 0;
+  width: 84px;
+  height: 84px;
+  margin: auto;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--paper) 62%, transparent);
+  transform: translateX(-26px);
+}
+
+.cards-back i + i {
+  background: color-mix(in srgb, var(--glow) 80%, transparent);
+  transform: translateX(26px);
+}
+
+/* 能复制的那一段 */
+.cards-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 44px;
+  margin-block: 2px;
+  padding: 6px 6px 6px 14px;
+  border: 0;
+  border-radius: var(--round-pill);
+  background: var(--paper);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  user-select: text;
+  cursor: pointer;
+  transition: transform var(--grow-time) var(--grow-ease);
+}
+
+.cards-copy:active {
+  transform: scale(0.94);
+  transition: transform var(--press-time) var(--press-ease);
+}
+
+.cards-copy span {
+  min-width: 0;
+}
+
+.cards-copy small {
+  flex: none;
+  padding: 4px 12px;
+  border-radius: var(--round-pill);
+  background: hsl(var(--hue) var(--avatar-ink));
+  color: var(--paper);
+  font-size: 13px;
+}
+
+.cards-copy small:only-child {
+  margin-left: -8px;
+}
+
+/* 写在自己的名片上 */
+
+.cards-write {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+}
+
+.cards-page .cards-write {
+  justify-items: start;
+}
+
+.cards-write textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--round-m);
+  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  color: inherit;
+  font-size: 17px;
+  line-height: 1.5;
+  resize: none;
+}
+
+.cards-write textarea:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 0;
+}
+
+.cards-write textarea::placeholder {
+  color: inherit;
+  opacity: 0.66;
+}
+
+.cards-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.cards-quiet {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+/* 摆到眼前的一层 */
+
+.cards-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 48;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 24px;
+  padding: 24px 20px;
+  overflow: hidden auto;
+  background: radial-gradient(circle at 50% 46%, color-mix(in srgb, var(--glow) 34%, var(--solid)), var(--solid) 68%);
+  color: var(--ink);
+  text-align: center;
+  outline: none;
+  transition: opacity var(--fade-time) var(--fade-ease);
+}
+
+.cards-stage .cards-card {
+  width: min(360px, 78vw);
+  min-height: 212px;
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--shadow) 16%, transparent);
+}
+
+.cards-stage[data-starting-style] {
+  opacity: 0;
+}
+
+.cards-stage .cards-write {
+  animation: cards-pop var(--grow-time) var(--grow-ease);
+}
+
+@keyframes cards-pop {
+  from {
+    transform: translateY(40px) scale(0.8) rotate(-4deg);
+  }
+}
+
+.cards-scene {
+  display: grid;
+  justify-items: center;
+  gap: 24px;
+}
+
+.cards-table {
+  display: grid;
+  place-items: center;
+  margin-top: 84px;
+}
+
+.cards-table > * {
+  grid-area: 1 / 1;
+}
+
+.cards-flip {
+  transform-style: preserve-3d;
+}
+
+.cards-flip > * {
+  backface-visibility: hidden;
+}
+
+/* 落定以后才说话 */
+.cards-after {
+  transition:
+    transform var(--grow-time) var(--grow-ease),
+    opacity var(--fade-time) var(--fade-ease);
+}
+
+.cards-scene[data-landed="false"] .cards-after {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(16px) scale(0.9);
+}
+
+.cards-dots i {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--glow);
+  transform: scale(0);
+}
+
+.cards-dots i:nth-child(3n) {
+  width: 11px;
+  height: 11px;
+  background: var(--flare);
+}
+
+.cards-dots i:nth-child(3n + 1) {
+  width: 22px;
+  height: 22px;
+  background: var(--metal);
+}
+
+/* 放在别人页面里的按钮 */
+
+.cards-swap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cards-swap > span {
+  color: var(--ink-2);
+  font-size: 14px;
+}
+
+.cards-small {
+  min-height: 40px;
+  padding: 4px 14px;
+  font-size: 14px;
+}
+
+.cards-two {
+  flex: none;
+  width: 24px;
+  fill: var(--glow);
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+.cards-two rect:first-child {
+  fill: var(--flare);
+}
+
+.people-list .cards-swap {
+  margin-top: 8px;
+  padding-left: 52px;
+}
+
+.cards-home {
+  display: grid;
+  gap: 12px;
+}
+
+.cards-home > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.cards-folder a,
+.cards-still {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 18px 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--round-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cards-folder {
+  margin-bottom: 24px;
+}
+
+.cards-folder span {
+  padding: 2px 10px;
+  border-radius: var(--round-pill);
+  background: var(--glow);
+  color: var(--on-glow);
+  font-size: 13px;
+}
+
+.cards-still {
+  margin-top: 8px;
+  border-color: transparent;
+  background: var(--glow);
+  color: var(--on-glow);
+  pointer-events: auto;
+}
+
+/* 灵动岛上的「不用了」：不抢「交换」 */
+.ui-island .cards-no {
+  background: transparent;
+  color: inherit;
+  padding-inline: 8px;
+}
+
+/* 名片页 */
+
+.cards-page {
+  display: grid;
+  gap: 40px;
+}
+
+.cards-page > .ui-pageheader {
+  margin-bottom: -16px;
+}
+
+.cards-page h2 {
+  margin-bottom: 12px;
+}
+
+.cards-page ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cards-mine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px 32px;
+}
+
+.cards-mine > div {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  max-width: 20em;
+}
+
+.cards-waiting {
+  display: grid;
+  gap: 12px;
+}
+
+.cards-waiting li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.cards-got {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, min(320px, 78vw));
+  gap: 28px 24px;
+}
+
+.cards-got > li {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+}

@@ -1,0 +1,105 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		/* 文件夹与磁盘同步：往里放文件就会编译，不用改工程文件。 */
+		A00000000000000000000001 /* App */ = {isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
+		A00000000000000000000002 /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Shared; sourceTree = "<group>"; };
+		A00000000000000000000003 /* Island */ = {isa = PBXFileSystemSynchronizedRootGroup; path = Island; sourceTree = "<group>"; };
+		A00000000000000000000004 = {isa = PBXGroup; children = (A00000000000000000000001, A00000000000000000000002, A00000000000000000000003, A00000000000000000000005); sourceTree = "<group>"; };
+		A00000000000000000000005 /* Products */ = {isa = PBXGroup; children = (A00000000000000000000006, A00000000000000000000007); name = Products; sourceTree = "<group>"; };
+		A00000000000000000000006 /* LifeTree.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LifeTree.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000007 /* IslandExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = IslandExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A00000000000000000000008 /* Embed */ = {isa = PBXBuildFile; fileRef = A00000000000000000000007; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+
+		A00000000000000000000010 /* Project */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2730; }; buildConfigurationList = A00000000000000000000030; developmentRegion = "zh-Hans"; hasScannedForEncodings = 0; knownRegions = ("zh-Hans", Base, ); mainGroup = A00000000000000000000004; productRefGroup = A00000000000000000000005; projectDirPath = ""; projectRoot = ""; targets = (A00000000000000000000011, A00000000000000000000012, ); };
+
+		A00000000000000000000011 /* LifeTree */ = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000031; buildPhases = (A00000000000000000000013, A00000000000000000000014, A00000000000000000000015, ); buildRules = (); dependencies = (A00000000000000000000018, ); fileSystemSynchronizedGroups = (A00000000000000000000001, A00000000000000000000002, ); name = LifeTree; productName = LifeTree; productReference = A00000000000000000000006; productType = "com.apple.product-type.application"; };
+		A00000000000000000000012 /* IslandExtension */ = {isa = PBXNativeTarget; buildConfigurationList = A00000000000000000000032; buildPhases = (A00000000000000000000016, A00000000000000000000017, ); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (A00000000000000000000003, A00000000000000000000002, ); name = IslandExtension; productName = IslandExtension; productReference = A00000000000000000000007; productType = "com.apple.product-type.app-extension"; };
+		A00000000000000000000013 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000014 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000015 /* Embed */ = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (A00000000000000000000008, ); name = "Embed Foundation Extensions"; runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000016 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000017 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000018 = {isa = PBXTargetDependency; target = A00000000000000000000012; targetProxy = A00000000000000000000019; };
+		A00000000000000000000019 = {isa = PBXContainerItemProxy; containerPortal = A00000000000000000000010; proxyType = 1; remoteGlobalIDString = A00000000000000000000012; remoteInfo = IslandExtension; };
+
+		A00000000000000000000030 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000040, A00000000000000000000050, ); defaultConfigurationName = Release; };
+		A00000000000000000000031 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000041, A00000000000000000000051, ); defaultConfigurationName = Release; };
+		A00000000000000000000032 = {isa = XCConfigurationList; buildConfigurations = (A00000000000000000000042, A00000000000000000000052, ); defaultConfigurationName = Release; };
+		A00000000000000000000040 /* Debug */ = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
+			ALWAYS_SEARCH_USER_PATHS = NO;
+			CLANG_ENABLE_MODULES = YES;
+			CODE_SIGN_IDENTITY = "-";
+			CODE_SIGN_STYLE = Manual;
+			CURRENT_PROJECT_VERSION = 1;
+			ENABLE_USER_SCRIPT_SANDBOXING = YES;
+			GENERATE_INFOPLIST_FILE = YES;
+			IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+			LIFETREE_SERVER = "http:/$()/127.0.0.1:8000";
+			MARKETING_VERSION = 0.1;
+			ONLY_ACTIVE_ARCH = YES;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			SDKROOT = iphoneos;
+			SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+			SWIFT_OPTIMIZATION_LEVEL = "-O";
+			SWIFT_VERSION = 5.0;
+			TARGETED_DEVICE_FAMILY = 1;
+		}; };
+		A00000000000000000000041 /* Debug */ = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
+			ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+			INFOPLIST_FILE = "Config/App-Info.plist";
+			INFOPLIST_KEY_CFBundleDisplayName = inflow;
+			INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+			LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+			PRODUCT_BUNDLE_IDENTIFIER = local.lifelist.tree;
+		}; };
+		A00000000000000000000042 /* Debug */ = {isa = XCBuildConfiguration; name = Debug; buildSettings = {
+			APPLICATION_EXTENSION_API_ONLY = YES;
+			INFOPLIST_FILE = "Config/Island-Info.plist";
+			INFOPLIST_KEY_CFBundleDisplayName = inflow;
+			LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+			PRODUCT_BUNDLE_IDENTIFIER = local.lifelist.tree.island;
+			SKIP_INSTALL = YES;
+		}; };
+		/* 正式包：用开发者账号自动签名，团队在 scripts/testflight.sh 里给。 */
+		A00000000000000000000050 /* Release */ = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+			ALWAYS_SEARCH_USER_PATHS = NO;
+			CLANG_ENABLE_MODULES = YES;
+			CODE_SIGN_STYLE = Automatic;
+			CURRENT_PROJECT_VERSION = 1;
+			ENABLE_USER_SCRIPT_SANDBOXING = YES;
+			GENERATE_INFOPLIST_FILE = YES;
+			IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+			LIFETREE_SERVER = "";
+			MARKETING_VERSION = 0.1;
+			ONLY_ACTIVE_ARCH = NO;
+			PRODUCT_NAME = "$(TARGET_NAME)";
+			DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+			SDKROOT = iphoneos;
+			SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+			SWIFT_OPTIMIZATION_LEVEL = "-O";
+			SWIFT_VERSION = 5.0;
+			TARGETED_DEVICE_FAMILY = 1;
+		}; };
+		A00000000000000000000051 /* Release */ = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+			ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+			INFOPLIST_FILE = "Config/App-Info.plist";
+			INFOPLIST_KEY_CFBundleDisplayName = inflow;
+			INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+			LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", );
+			PRODUCT_BUNDLE_IDENTIFIER = com.wxyhgk.lifelist;
+		}; };
+		A00000000000000000000052 /* Release */ = {isa = XCBuildConfiguration; name = Release; buildSettings = {
+			APPLICATION_EXTENSION_API_ONLY = YES;
+			INFOPLIST_FILE = "Config/Island-Info.plist";
+			INFOPLIST_KEY_CFBundleDisplayName = inflow;
+			LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+			PRODUCT_BUNDLE_IDENTIFIER = com.wxyhgk.lifelist.island;
+			SKIP_INSTALL = YES;
+		}; };
+	};
+	rootObject = A00000000000000000000010;
+}

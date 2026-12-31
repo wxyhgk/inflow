@@ -1,0 +1,108 @@
+/* 明亮的底、墨蓝的字，光是橘、黄、绿、蓝、粉五种颜色。紫色仍只留给「模拟」。 */
+:root[data-theme="sunny"] {
+  color-scheme: light;
+
+  /* 底 */
+  --night: #f4f9ff;
+  --shade: #ffffff;
+  --shadow: #000000;
+  --mist: rgb(23 48 92 / 6%);
+  --surface: rgb(255 255 255 / 78%);
+  --solid: #ffffff;
+  --off: rgb(221 230 243 / 90%);
+  --line: rgb(23 48 92 / 16%);
+  --hair: #17305c;
+  --backdrop-still: var(--sky-day);
+
+  /* 天空的四种样子，按钟点和天气混在一起 */
+  --sky-night: radial-gradient(90% 60% at 62% 100%, #3a2a66 0, #1c1d4a 45%, transparent 100%),
+    linear-gradient(#0a0c1e, #171b45);
+  --sky-day: linear-gradient(#6ec3ff 0, #a9ddff 48%, #ffe6cf 100%);
+  --sky-warm: linear-gradient(#9db8ff 0, #ffc3d5 52%, #ffdcae 100%);
+  --sky-wet: linear-gradient(#a9bdd6, #d5e0ec);
+
+  /* 字和光 */
+  --ink: #17305c;
+  --ink-2: #34496f;
+  --lake: #0a55a3;
+  --lake-soft: rgb(75 180 255 / 20%);
+  --dawn: #c2410c;
+  --dawn-soft: rgb(255 138 61 / 18%);
+  --glow: #ffc928;
+  --glow-hot: #ffdb6b;
+  --glow-ink: #a8480a;
+  --on-glow: #2a2206;
+  --paper: #ffffff;
+  --flare: #ff7fa0;
+  --sim: #5b34c9;
+  --sim-soft: rgb(107 63 212 / 12%);
+  --sim-solid: #eee8ff;
+  --danger: #b8204c;
+  --avatar-back: 72% 62%;
+  --avatar-ink: 60% 12%;
+
+  /* 标志和整屏的底色，不跟着人变 */
+  --brand: #ffc928;
+
+  /* 每个人的按钮，见 ui/own.js */
+  --own-1: #ff9384;
+  --own-2: #ffa24d;
+  --own-3: #ffc928;
+  --own-4: #c3e34a;
+  --own-5: #5fe0a4;
+  --own-6: #ff94bd;
+  --own-press: scale(0.94);
+
+  /* 字体和圆角 */
+  --title: 600;
+  --serif: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  --round-xs: 8px;
+  --round-s: 14px;
+  --round-m: 18px;
+  --round-l: 24px;
+  --round-bubble: 22px;
+  --round-pill: 26px;
+
+  /* 设备 */
+  --bezel: #0a0c16;
+  --metal: #4bb4ff;
+  --metal-dark: #1b1d2a;
+  --cord: #ff7fa0;
+  --case: linear-gradient(#ffc928, #ff8a3d);
+  --glass: radial-gradient(circle at 50% 84%, rgb(255 201 40 / 70%) 0, rgb(255 127 160 / 40%) 20%, transparent 50%),
+    linear-gradient(#0b0d18, #14203a);
+  --glass-shut: radial-gradient(circle at 50% 90%, rgb(255 138 61 / 34%) 0, transparent 34%),
+    linear-gradient(#080a13, #10162a);
+  --ridge-far: #10182c;
+  --ridge-near: #0a0c16;
+  --orb-face: radial-gradient(circle at 50% 74%, #ffffff 0 9%, rgb(255 201 40 / 80%) 11%, transparent 44%),
+    linear-gradient(#14203a 72%, #0a0c16 73%);
+}
+
+/* 入夜换成浅字。总是深色的部件（圆屏）自己带 data-sky="night"，白天也用这一套。 */
+:root[data-theme="sunny"][data-sky="night"],
+:root[data-theme="sunny"] [data-sky="night"] {
+  color-scheme: dark;
+  --night: #0b0d18;
+  --shade: #0a0c16;
+  --mist: rgb(255 255 255 / 7%);
+  --surface: rgb(20 23 42 / 74%);
+  --solid: #1b1d2a;
+  --off: rgb(48 52 76 / 80%);
+  --line: rgb(221 240 255 / 18%);
+  --hair: #ddf0ff;
+  --backdrop-still: linear-gradient(#0b0d18, #14203a 62%, #4a2a2e 72%, #0b0d18 73%);
+  --ink: #ffffff;
+  --ink-2: #b9c0d6;
+  --lake: #8fd0ff;
+  --lake-soft: rgb(75 180 255 / 18%);
+  --dawn: #ff8a3d;
+  --dawn-soft: rgb(255 138 61 / 20%);
+  --glow-ink: #ffc928;
+  --on-glow: #0b0d18;
+  --sim: #c4a8ff;
+  --sim-soft: rgb(107 63 212 / 28%);
+  --sim-solid: #241d3d;
+  --danger: #ff7fa0;
+}

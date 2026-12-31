@@ -1,0 +1,142 @@
+.match-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.match-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.match-on {
+  color: var(--dawn);
+}
+
+.match-body,
+.match-form {
+  display: grid;
+  gap: 24px;
+}
+
+.match-body:focus {
+  outline: none;
+}
+
+/* 开启之前：别人看到的和看不到的，放在一起比 */
+
+.match-visibility {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  border-radius: var(--round-l);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.match-visibility > section {
+  padding: 24px;
+}
+
+.match-visibility :is(dl, ul) {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.match-visibility dl > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 16px;
+}
+
+.match-visibility dt {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.match-visibility dd {
+  font-weight: 600;
+}
+
+.match-blank {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.match-hidden {
+  background: var(--mist);
+}
+
+.match-active {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--round-l);
+  background: var(--surface);
+}
+
+.match-active-state {
+  font-weight: 600;
+}
+
+.match-rule {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+/* 结果 */
+
+.match-results {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.match-row {
+  padding: 24px;
+  border-radius: var(--round-l);
+  background: var(--surface);
+}
+
+.match-person,
+.match-connect {
+  display: grid;
+  gap: 16px;
+}
+
+.match-person-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.match-person-head p,
+.match-bio {
+  color: var(--ink-2);
+  font-size: var(--text-s);
+}
+
+.match-person blockquote {
+  margin: 0;
+  font: var(--title) var(--text-xl)/1.5 var(--serif);
+  text-wrap: pretty;
+}
+
+@media (max-width: 640px) {
+  .match-visibility {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .match-visibility > section,
+  .match-row {
+    padding: 16px;
+  }
+}

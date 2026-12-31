@@ -1,0 +1,65 @@
+.say {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 10;
+  padding: 48px max(var(--edge), calc(50vw - 360px)) 32px;
+  background: linear-gradient(transparent, color-mix(in srgb, var(--shade) 92%, transparent) 48px);
+  pointer-events: none;
+}
+
+@media (min-width: 1080px) {
+  .app[data-device="open"] .say {
+    right: var(--device);
+    padding-inline: max(var(--edge), calc((100vw - var(--device)) / 2 - 360px));
+  }
+}
+
+.say > * {
+  pointer-events: auto;
+}
+
+.say-phrases {
+  display: flex;
+  gap: 0 24px;
+  margin: 0;
+  padding: 0 16px;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.say-phrases li {
+  flex: none;
+}
+
+.say-reply {
+  padding-inline: 16px;
+}
+
+.say-record {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 16px;
+}
+
+.say-reply p {
+  padding-bottom: 8px;
+  font-size: var(--text-l);
+  text-wrap: pretty;
+}
+
+@media (max-width: 700px) {
+  .say-reply {
+    max-height: 38vh;
+    overflow-y: auto;
+  }
+}
+
+/* 横着的手机太矮：不停在屏幕底下，放到页面最后 */
+@media (max-height: 500px) {
+  .say {
+    position: relative;
+    padding-block: 0 48px;
+    background: none;
+  }
+}

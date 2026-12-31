@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动画样片</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html { background: linear-gradient(#0A0C16, #171B35 70%, #2A2247); height: 100%; }
+  body { height: 100%; color: #fff; font: 15px/1.6 "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+  main { position: relative; height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; touch-action: pan-y; user-select: none; }
+  section { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; padding: clamp(18px, 4vw, 44px); }
+  .card { max-width: 300px; }
+  .kind, .from { color: #ffffffb0; font-size: 13px; }
+  h2 { font-size: 30px; font-weight: 600; }
+  .note { margin: 2px 0 10px; }
+  .from span { display: block; }
+  a { color: #FFC928; }
+  button { font: inherit; color: #fff; background: #ffffff1f; border: 0; border-radius: 999px; padding: 6px 16px; margin: 12px 8px 0 0; cursor: pointer; }
+  button:active { background: #ffffff3d; }
+  :focus-visible { outline: 3px solid #4BB4FF; outline-offset: 2px; }
+  @media (max-width: 700px) { h2 { font-size: 22px; } .note, .kind, .from { font-size: 12px; line-height: 1.5; } }
+</style>
+</head>
+<body>
+<canvas aria-hidden="true"></canvas>
+<main tabindex="0" aria-label="动画样片，上下滚动换一个"></main>
+<script>/*SCRIPT*/</script>
+</body>
+</html>
