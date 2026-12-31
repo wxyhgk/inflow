@@ -527,3 +527,10 @@
     grid-template-columns: minmax(0, 340px);
   }
 }
+
+/* 首页上和「换个样子」并排 */
+.wall-beside {
+  margin-top: 12px;
+  vertical-align: top;
+  pointer-events: auto;
+}

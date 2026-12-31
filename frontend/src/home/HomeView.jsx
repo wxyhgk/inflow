@@ -401,6 +401,7 @@ export default function HomeView() {
         </h1>
         {data && <p><a className="tree-tally" href="#/list">{form.tally(data.year, count, lamps.length - count)} ›</a></p>}
         {data && <Looks seed={me.id} itemsOf={(one) => one.pick(data.items, data.year).map(lamp)} />}
+        {data && <Slot name="home.beside" />}
         {error && <ErrorNote error={error} onRetry={reload} />}
         <Slot
           name="home.words"

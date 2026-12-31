@@ -1,4 +1,5 @@
 import { KEPT } from "./shelf.js";
+import HomeDoor from "./HomeDoor.jsx";
 import Nearby from "./Nearby.jsx";
 import ShowsView, { DEMOS } from "./ShowsView.jsx";
 import WallView from "./WallView.jsx";
@@ -11,7 +12,7 @@ export default {
     show: { view: WallView, title: "拼屏", nav: "", full: true, open: true, param: "demo", required: true, words: DEMOS.map(({ id }) => id) },
     shows: { view: ShowsView, title: "演示", nav: "", full: true, open: true },
   },
-  parts: { "page.toast": Nearby },
+  parts: { "page.toast": Nearby, "home.beside": HomeDoor },
   keeps: [KEPT],
   links: [
     {
