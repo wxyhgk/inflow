@@ -89,8 +89,10 @@
   pointer-events: auto;
 }
 
-.tree-words p a:hover {
-  color: var(--ink);
+@media (hover: hover) {
+  .tree-words p a:hover {
+    color: var(--ink);
+  }
 }
 
 /* 画面上只留一小枚圆屏 */
@@ -409,8 +411,10 @@
   }
 }
 
-/* 防误触：长按不选字、不弹菜单；按着圆球时，别处都点不动 */
-.tree {
+/* 防误触：长按不选字、不弹菜单；按着圆球时，别处都点不动。
+   顶栏和最底下那行也算：圆球上没有字，手机会去选离它最近的字 */
+.tree,
+.app[data-view="tree"] {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
@@ -425,6 +429,6 @@
   pointer-events: none;
 }
 
-.app .tree[data-holding="true"] .tree-press {
+.app .tree[data-holding="true"] :is(.tree-press, .tree-drop) {
   pointer-events: auto;
 }

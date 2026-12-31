@@ -19,10 +19,11 @@ import { curve, isStill } from "../motion/index.js";
 import { Stage } from "../stage/stage.js";
 import Looks from "./Looks.jsx";
 import { useMicDoor } from "./micDoor.js";
-import { blockTouchMenu, slidOff } from "./press.js";
+import { blockTouchMenu, holdStill, slidOff } from "./press.js";
 import "./home.css";
 
 const SHORT = 400; // 按住不到这么多毫秒，不算说话
+const ASKING = 900; // 麦克风这么久才好，说明手机弹出了许可
 const BEAT = 60; // 多久看一次声音有多响
 const LONG = 60; // 一件事最多几个字
 const SKY_EVERY = 5 * 60_000;
@@ -53,6 +54,8 @@ export default function HomeView() {
   const [typing, setTyping] = useState(false);
   const micDoor = useMicDoor();
   const finger = useRef(null); // 按着圆球的那根手指，别的手指不算
+  const ball = useRef(null);
+  const [free, setFree] = useState(false); // 按着时被手机打断了：接着录，点一下圆球结束
   const [away, setAway] = useState(false); // 滑出圆球了，松开就不记
   const [asking, setAsking] = useState(false); // 正在问要不要去能用麦克风的入口
   const [draft, setDraft] = useState("");
@@ -243,27 +246,37 @@ export default function HomeView() {
     setTyping(true);
   }
 
-  async function press() {
+  useEffect(() => holdStill(ball.current), []);
+
+  // 切到别的应用就不录了
+  useEffect(() => {
+    const look = () => document.hidden && lift(true);
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  });
+
+  async function press(touch = false) {
     if (talk.current || hearing || saving || !data) return;
-    if (!canRecord()) {
-      talk.current = { none: true }; // 松手再说：手指还按着时换掉按钮，手机会当成别的手势
-      return;
-    }
-    const now = { at: performance.now() };
+    const now = { at: performance.now(), touch, none: !canRecord() };
     talk.current = now;
     setGrown(null);
     setNear(null);
     setSupport(null);
     setHolding(true);
     stage.current.hold(12);
+    if (now.none) return; // 松手再说：手指还按着时换掉按钮，手机会当成别的手势
     try {
       now.take = await record(() => lift(false));
-    } catch {
+    } catch (failure) {
       if (talk.current !== now) return; // 已经松手了，那边会说
       stop();
-      return writeInstead("没有用上麦克风，写下来也一样。");
+      return writeInstead(failure.name === "NotAllowedError" ? "没有允许麦克风。在网址左边的图标里打开，或者写下来。" : "没有用上麦克风，写下来也一样。");
     }
     if (talk.current !== now) return now.take.cancel();
+    if (now.brief) {
+      if (performance.now() - now.at < ASKING) return lift(false); // 只是碰了一下
+      setFree(true); // 刚才在等人点「允许」，手自然松开了
+    }
     now.at = performance.now();
     now.timer = setInterval(() => {
       const loud = now.take.level();
@@ -276,12 +289,20 @@ export default function HomeView() {
     if (event.pointerId !== finger.current) return;
     finger.current = null;
     setAway(false);
-    lift(cancelled || slidOff(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY));
+    const now = talk.current;
+    // 不是自己松的手（弹出麦克风许可、手机的长按手势），或者还没许可就松了：接着录
+    if (now?.touch && !now.none && (cancelled || !now.take)) {
+      now.free = true;
+      now.brief = !cancelled;
+      return setFree(cancelled);
+    }
+    lift((cancelled && !now?.none) || slidOff(event.currentTarget.getBoundingClientRect(), event.clientX, event.clientY));
   }
 
   function stop() {
     clearInterval(talk.current?.timer);
     talk.current = null;
+    setFree(false);
     setHolding(false);
     stage.current.cancel();
   }
@@ -290,11 +311,11 @@ export default function HomeView() {
     const now = talk.current;
     if (!now) return;
     if (now.none) {
-      talk.current = null;
+      stop();
       if (cancelled) return;
       return micDoor ? setAsking(true) : writeInstead();
     }
-    const long = now.take && performance.now() - now.at >= SHORT;
+    const long = now.take && !(now.brief && !free) && performance.now() - now.at >= SHORT;
     stop();
     if (cancelled || !long) {
       now.take?.cancel();
@@ -475,20 +496,22 @@ export default function HomeView() {
           </div>
         )}
         <button
+          ref={ball}
           type="button"
           className="tree-press"
           aria-label={canRecord() || micDoor ? "按住说一件事" : "写一件事"}
           onPointerDown={(e) => {
+            if (talk.current?.free) return lift(false);
             if (e.button || (finger.current !== null && talk.current)) return;
             setAway(false);
             finger.current = e.pointerId;
             e.currentTarget.setPointerCapture(e.pointerId);
-            press();
+            press(e.pointerType === "touch");
           }}
           onPointerMove={(e) => e.pointerId === finger.current && setAway(slidOff(e.currentTarget.getBoundingClientRect(), e.clientX, e.clientY))}
           onPointerUp={(e) => release(e, false)}
           onPointerCancel={(e) => release(e, true)}
-          onBlur={() => lift(true)}
+          onBlur={() => !talk.current?.touch && lift(true)}
           onContextMenu={(e) => e.preventDefault()}
           onKeyDown={(e) => {
             if (!isPressKey(e)) return;
@@ -531,10 +554,15 @@ export default function HomeView() {
           </form>
         ) : (
           <p className="tree-hint">
-            {holding ? (away ? "松手就不记" : `${form.grow}，滑开取消`) : hearing ? "正在听" : canRecord() || micDoor ? "按住说" : "点一下，写下来"}
+            {free ? "说完点一下圆球" : holding ? (away ? "松手就不记" : `${form.grow}，滑开取消`) : hearing ? "正在听" : canRecord() || micDoor ? "按住说" : "点一下，写下来"}
             <button type="button" onClick={() => setTyping(true)}>
               自己写
             </button>
+            {free && (
+              <button type="button" className="tree-drop" onClick={() => lift(true)}>
+                不记了
+              </button>
+            )}
             <Slot name="home.hint" />
           </p>
         )}

@@ -247,8 +247,10 @@
   text-decoration: none;
 }
 
-.bonds-rows a:hover strong {
-  text-decoration: underline;
+@media (hover: hover) {
+  .bonds-rows a:hover strong {
+    text-decoration: underline;
+  }
 }
 
 .bonds-rows a > span:last-child {

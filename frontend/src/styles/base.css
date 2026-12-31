@@ -179,8 +179,10 @@ main {
   pointer-events: auto;
 }
 
-.app-prototype a:hover {
-  text-decoration: underline;
+@media (hover: hover) {
+  .app-prototype a:hover {
+    text-decoration: underline;
+  }
 }
 
 .app-toasts {

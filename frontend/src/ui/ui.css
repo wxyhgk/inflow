@@ -78,8 +78,10 @@
   transition: transform var(--press-time) var(--press-ease);
 }
 
-.ui-button:hover {
-  background: color-mix(in srgb, var(--metal) 36%, var(--solid));
+@media (hover: hover) {
+  .ui-button:hover {
+    background: color-mix(in srgb, var(--metal) 36%, var(--solid));
+  }
 }
 
 .ui-button-primary {
@@ -87,8 +89,10 @@
   color: var(--on-glow);
 }
 
-.ui-button-primary:hover {
-  background: var(--glow-hot);
+@media (hover: hover) {
+  .ui-button-primary:hover {
+    background: var(--glow-hot);
+  }
 }
 
 .ui-button-danger {
@@ -96,10 +100,16 @@
   color: var(--danger);
 }
 
-.ui-button-danger:hover,
 .ui-confirm .ui-button-danger {
   background: var(--danger);
   color: var(--night);
+}
+
+@media (hover: hover) {
+  .ui-button-danger:hover {
+    background: var(--danger);
+    color: var(--night);
+  }
 }
 
 /* 几个里挑：挑中的有一圈橘色，和单选、色板一样 */
@@ -121,14 +131,21 @@
   font-size: var(--text-s);
 }
 
-.ui-button-link,
-.ui-button-link:hover {
+.ui-button-link {
   background: none;
 }
 
-.ui-button-link:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+@media (hover: hover) {
+  .ui-button-link:hover {
+    background: none;
+  }
+}
+
+@media (hover: hover) {
+  .ui-button-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
 }
 
 .ui-button:disabled,
@@ -499,9 +516,11 @@
   text-decoration: none;
 }
 
-a.ui-row:hover strong {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+@media (hover: hover) {
+  a.ui-row:hover strong {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
 }
 
 a.ui-row {

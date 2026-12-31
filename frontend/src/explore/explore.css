@@ -104,8 +104,10 @@
   opacity: 0.62;
 }
 
-.explore-need:hover {
-  background: var(--solid);
+@media (hover: hover) {
+  .explore-need:hover {
+    background: var(--solid);
+  }
 }
 
 .explore-need:has(:checked) {
