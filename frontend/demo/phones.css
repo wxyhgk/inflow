@@ -1,0 +1,36 @@
+.phones {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  background: var(--bg, #dff1ff);
+}
+.phones-row {
+  display: flex;
+  height: calc(780px * var(--fit));
+}
+.phones-row > div {
+  width: calc(390px * var(--fit));
+  overflow: hidden;
+}
+.phones-row iframe {
+  display: block;
+  border: 0;
+  transform: scale(var(--fit));
+  transform-origin: 0 0;
+}
+.phones-row > div:first-child { border-radius: 28px 0 0 28px; }
+.phones-row > div:last-child { border-radius: 0 28px 28px 0; }
+.phones-back {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 99px;
+  color: #17324d;
+  background: #fff;
+  font: inherit;
+  cursor: pointer;
+}

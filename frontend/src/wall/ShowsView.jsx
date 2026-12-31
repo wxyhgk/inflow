@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Back, Button, QrCode } from "../ui/index.js";
-import { showUrl, useBase } from "./Code.jsx";
+import { showUrl, siteOf, useBase } from "./Code.jsx";
 import { Sign } from "./Signs.jsx";
 import "./wall.css";
 
@@ -33,7 +33,7 @@ export default function ShowsView() {
     <main className="shows">
       <Back corner href="#/tree">主页</Back>
       {DEMOS.map(({ id, name, sign }) => {
-        const url = showUrl(base ?? location.origin, id);
+        const url = showUrl(base ?? siteOf(location), id);
         return (
           <section key={id} className="shows-one" aria-label={name}>
             <h2><Sign id={sign} />{name}</h2>

@@ -1,0 +1,1319 @@
+{
+ "health": {
+  "status": "ok",
+  "service": "lifelist",
+  "id": "616e8dd9b26cd8e4"
+ },
+ "meta": {
+  "year": 2026,
+  "needs": [
+   {
+    "key": "companionship",
+    "label": "陪伴",
+    "description": "想和在意的人待在一起，而不只是把事情做完。"
+   },
+   {
+    "key": "being_seen",
+    "label": "被看见",
+    "description": "希望自己的努力和感受有人留意到。"
+   },
+   {
+    "key": "freedom",
+    "label": "自由",
+    "description": "想按自己的节奏走，不必先向谁交代。"
+   },
+   {
+    "key": "courage",
+    "label": "勇气",
+    "description": "想证明自己敢迈出那一步。"
+   },
+   {
+    "key": "belonging",
+    "label": "归属",
+    "description": "想有一个可以回去、不必解释自己的地方。"
+   },
+   {
+    "key": "expression",
+    "label": "表达",
+    "description": "心里有话，想用自己的方式说出来。"
+   },
+   {
+    "key": "growth",
+    "label": "成长",
+    "description": "想看到自己比从前多会一点、多懂一点。"
+   },
+   {
+    "key": "peace",
+    "label": "和解",
+    "description": "想和一段过去、一个人或自己好好告一段落。"
+   }
+  ],
+  "activities": [
+   {
+    "key": "sunrise_hike",
+    "label": "去山顶看日出"
+   },
+   {
+    "key": "write_story",
+    "label": "写完一篇小说"
+   },
+   {
+    "key": "solo_trip",
+    "label": "一个人去旅行"
+   },
+   {
+    "key": "learn_instrument",
+    "label": "学会一件乐器"
+   },
+   {
+    "key": "first_skydive",
+    "label": "体验一次跳伞"
+   },
+   {
+    "key": "family_cooking",
+    "label": "学做一道家里的菜"
+   },
+   {
+    "key": "learn_swim",
+    "label": "学会游泳"
+   },
+   {
+    "key": "old_friend",
+    "label": "去见一位老朋友"
+   }
+  ],
+  "simulated": [
+   {
+    "key": "hardware",
+    "label": "StopWatch 硬件",
+    "detail": "圆屏、触摸、抬起和电量都由网页模拟，没有连接真实设备。"
+   },
+   {
+    "key": "voice",
+    "label": "语音",
+    "detail": "StopWatch 用打字或预设短句代替，没有用麦克风。首页「按住说」用真的麦克风：录音只在这台电脑上听写、不保存，听到的字会发给 Claude 挑出那件事。「说说话」能用麦克风，由这台电脑上的模型听写和回答，录音不保存；「聊聊」也用麦克风，声音会发给 OpenAI，要记的事由 Claude 挑出来。用手机打开网页时只能打字。"
+   },
+   {
+    "key": "scene",
+    "label": "生成景象",
+    "detail": "图是预先画好的 29 枚，不是 AI 画的。先按关键词当场挑一枚；配置了密钥时，再把原话发给 Anthropic 的 Claude Haiku 5.5 校正。"
+   },
+   {
+    "key": "matching",
+    "label": "匹配对象",
+    "detail": "预置的候选人全部虚构，按固定规则比对。只有现场输入名字加入的是真人，会单独标明。"
+   },
+   {
+    "key": "replies",
+    "label": "对方的回应",
+    "detail": "虚构人物的接受、拒绝和回信由演示者触发，内容是预先写好的。现场的真人只由本人回应。"
+   },
+   {
+    "key": "twin",
+    "label": "数字人",
+    "detail": "由本地模板和语气特征拼出回复，没有接入 AI 模型，也不代表本人。"
+   }
+  ]
+ },
+ "me": {
+  "id": 1,
+  "display_name": "林晚",
+  "city": "杭州",
+  "bio": "虚构人物。图书编辑，改别人的稿子比写自己的快。",
+  "avatar_hue": 188,
+  "owner": true
+ },
+ "quotes/today": {
+  "quote": {
+   "id": "liuan",
+   "text": "山重水复疑无路，柳暗花明又一村。",
+   "author": "陆游",
+   "era": "南宋",
+   "work": "游山西村",
+   "source_url": "https://zh.wikisource.org/wiki/%E9%81%8A%E5%B1%B1%E8%A5%BF%E6%9D%91",
+   "verified": true
+  }
+ },
+ "items": [
+  {
+   "id": 1,
+   "title": "和爸爸一起看一次山顶日出",
+   "note": "路线查好了，头灯也买了两只。四月说等天暖，十月说等不下雨，最后一只都没拆封。",
+   "status": "open",
+   "regret_level": 3,
+   "target_year": 2026,
+   "activity_key": "sunrise_hike",
+   "activity_label": "去山顶看日出",
+   "completed_on": null,
+   "created_at": "2025-12-28T12:00:00.000+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "hike",
+    "time": "dawn",
+    "weather": null,
+    "people": "two",
+    "mood": "tender",
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 7,
+   "title": "去成都看大学室友",
+   "note": "她搬了两次家，我都只在视频里参观过。",
+   "status": "open",
+   "regret_level": 2,
+   "target_year": 2025,
+   "activity_key": "old_friend",
+   "activity_label": "去见一位老朋友",
+   "completed_on": null,
+   "created_at": "2024-12-28T12:00:00.000+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "sprout",
+    "time": null,
+    "weather": null,
+    "people": null,
+    "mood": null,
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 3,
+   "title": "一个人去泉州住五天",
+   "note": "请假单填过一次，又自己撤回了。",
+   "status": "open",
+   "regret_level": 2,
+   "target_year": 2026,
+   "activity_key": "solo_trip",
+   "activity_label": "一个人去旅行",
+   "completed_on": null,
+   "created_at": "2025-12-28T12:00:00.000+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "trip",
+    "time": null,
+    "weather": null,
+    "people": "alone",
+    "mood": null,
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 2,
+   "title": "把那篇写了一半的小说写完",
+   "note": "停在第七章，女主角在渡口等船，等了快一年。",
+   "status": "open",
+   "regret_level": 2,
+   "target_year": 2026,
+   "activity_key": "write_story",
+   "activity_label": "写完一篇小说",
+   "completed_on": null,
+   "created_at": "2025-12-28T12:00:00.000+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "write",
+    "time": null,
+    "weather": null,
+    "people": null,
+    "mood": null,
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 5,
+   "title": "把阳台那盆柠檬养到结果",
+   "note": "开过四朵花，全掉了。",
+   "status": "open",
+   "regret_level": 1,
+   "target_year": 2026,
+   "activity_key": null,
+   "activity_label": null,
+   "completed_on": null,
+   "created_at": "2025-12-28T12:00:00.000+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "sprout",
+    "time": null,
+    "weather": null,
+    "people": null,
+    "mood": null,
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 4,
+   "title": "学会外婆的梅干菜扣肉",
+   "note": "她只说「酱油看着放」，我试了两回，都偏咸。",
+   "status": "open",
+   "regret_level": 1,
+   "target_year": 2026,
+   "activity_key": "family_cooking",
+   "activity_label": "学做一道家里的菜",
+   "completed_on": null,
+   "created_at": "2025-12-28T12:00:00.000+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "family",
+    "time": null,
+    "weather": null,
+    "people": null,
+    "mood": "proud",
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 6,
+   "title": "游泳学会换气",
+   "note": "现在能憋一口气游十来米，然后站起来。",
+   "status": "open",
+   "regret_level": 0,
+   "target_year": 2026,
+   "activity_key": "learn_swim",
+   "activity_label": "学会游泳",
+   "completed_on": null,
+   "created_at": "2025-12-28T12:00:00.000+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "swim",
+    "time": null,
+    "weather": null,
+    "people": null,
+    "mood": "proud",
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 52,
+   "title": "跑完十公里",
+   "note": "",
+   "status": "done",
+   "regret_level": 0,
+   "target_year": 2026,
+   "activity_key": null,
+   "activity_label": null,
+   "completed_on": "2026-12-31",
+   "created_at": "2026-12-31T03:49:22.197+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "run",
+    "time": null,
+    "weather": null,
+    "people": null,
+    "mood": "proud",
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 51,
+   "title": "学会游泳",
+   "note": "",
+   "status": "done",
+   "regret_level": 0,
+   "target_year": 2026,
+   "activity_key": null,
+   "activity_label": null,
+   "completed_on": "2026-12-31",
+   "created_at": "2026-12-31T03:49:22.194+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "swim",
+    "time": null,
+    "weather": null,
+    "people": null,
+    "mood": "proud",
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 50,
+   "title": "学会弹吉他",
+   "note": "",
+   "status": "done",
+   "regret_level": 0,
+   "target_year": 2026,
+   "activity_key": null,
+   "activity_label": null,
+   "completed_on": "2026-12-31",
+   "created_at": "2026-12-31T03:49:22.191+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "music",
+    "time": null,
+    "weather": null,
+    "people": null,
+    "mood": "proud",
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 49,
+   "title": "去看海",
+   "note": "",
+   "status": "done",
+   "regret_level": 0,
+   "target_year": 2026,
+   "activity_key": null,
+   "activity_label": null,
+   "completed_on": "2026-12-31",
+   "created_at": "2026-12-31T03:49:22.188+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "sea",
+    "time": null,
+    "weather": null,
+    "people": null,
+    "mood": null,
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 48,
+   "title": "和朋友露营",
+   "note": "",
+   "status": "done",
+   "regret_level": 0,
+   "target_year": 2026,
+   "activity_key": null,
+   "activity_label": null,
+   "completed_on": "2026-12-31",
+   "created_at": "2026-12-31T03:49:22.185+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "camp",
+    "time": null,
+    "weather": null,
+    "people": "two",
+    "mood": null,
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 47,
+   "title": "看了一夜星星",
+   "note": "",
+   "status": "done",
+   "regret_level": 0,
+   "target_year": 2026,
+   "activity_key": null,
+   "activity_label": null,
+   "completed_on": "2026-12-31",
+   "created_at": "2026-12-31T03:49:22.181+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "stars",
+    "time": "night",
+    "weather": null,
+    "people": null,
+    "mood": null,
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 46,
+   "title": "养一只猫",
+   "note": "",
+   "status": "done",
+   "regret_level": 0,
+   "target_year": 2026,
+   "activity_key": null,
+   "activity_label": null,
+   "completed_on": "2026-12-31",
+   "created_at": "2026-12-31T03:49:22.177+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "pet",
+    "time": null,
+    "weather": null,
+    "people": null,
+    "mood": null,
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 45,
+   "title": "给家里做一桌菜",
+   "note": "",
+   "status": "done",
+   "regret_level": 0,
+   "target_year": 2026,
+   "activity_key": null,
+   "activity_label": null,
+   "completed_on": "2026-12-31",
+   "created_at": "2026-12-31T03:49:22.173+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "sprout",
+    "time": null,
+    "weather": null,
+    "people": null,
+    "mood": null,
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 12,
+   "title": "连续三个月自己带午饭",
+   "note": "番茄炒蛋出现了二十六次。",
+   "status": "done",
+   "regret_level": 0,
+   "target_year": 2025,
+   "activity_key": null,
+   "activity_label": null,
+   "completed_on": "2025-08-30",
+   "created_at": "2024-12-28T12:00:00.000+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "sprout",
+    "time": null,
+    "weather": null,
+    "people": null,
+    "mood": null,
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 11,
+   "title": "给外婆录一段她讲年轻时候的事",
+   "note": "录了四十分钟，有一半在说邻居家的鸡。",
+   "status": "done",
+   "regret_level": 0,
+   "target_year": 2024,
+   "activity_key": null,
+   "activity_label": null,
+   "completed_on": "2024-02-03",
+   "created_at": "2023-12-28T12:00:00.000+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "family",
+    "time": null,
+    "weather": null,
+    "people": null,
+    "mood": "tender",
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 10,
+   "title": "跑完一次十公里",
+   "note": "西湖边，1 小时 14 分，最后两公里是走走跑跑的。",
+   "status": "done",
+   "regret_level": 0,
+   "target_year": 2023,
+   "activity_key": null,
+   "activity_label": null,
+   "completed_on": "2023-11-05",
+   "created_at": "2022-12-28T12:00:00.000+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "run",
+    "time": null,
+    "weather": null,
+    "people": null,
+    "mood": "proud",
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 8,
+   "title": "独立做完一本书，从选题到下印厂",
+   "note": "拿到样书那天先闻了闻，油墨味很重。",
+   "status": "done",
+   "regret_level": 0,
+   "target_year": 2022,
+   "activity_key": null,
+   "activity_label": null,
+   "completed_on": "2022-09-17",
+   "created_at": "2021-12-28T12:00:00.000+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "read",
+    "time": null,
+    "weather": null,
+    "people": null,
+    "mood": null,
+    "source": "keywords"
+   },
+   "media": []
+  },
+  {
+   "id": 9,
+   "title": "把驾照考下来",
+   "note": "科目二考了三次，第三次教练比我还紧张。",
+   "status": "done",
+   "regret_level": 0,
+   "target_year": 2021,
+   "activity_key": null,
+   "activity_label": null,
+   "completed_on": "2022-06-22",
+   "created_at": "2020-12-28T12:00:00.000+00:00",
+   "exploration": null,
+   "scene": {
+    "icon": "sprout",
+    "time": null,
+    "weather": null,
+    "people": null,
+    "mood": null,
+    "source": "keywords"
+   },
+   "media": []
+  }
+ ],
+ "quotes": {
+  "hike": {
+   "id": "tagore-stars",
+   "text": "你若因错过太阳而流泪，你也要错过星星了。",
+   "author": "泰戈尔",
+   "era": "近现代 印度",
+   "work": "飞鸟集·第六首",
+   "origin": "If you shed tears when you miss the sun, you also miss the stars",
+   "translation": "本项目自译",
+   "source_url": "https://www.gutenberg.org/ebooks/6524",
+   "verified": true
+  },
+  "sprout": {
+   "id": "fangyue",
+   "text": "不如意事常八九，可与语人无二三。",
+   "author": "方岳",
+   "era": "南宋",
+   "work": "别子才司令",
+   "source_url": "https://zh.wikisource.org/wiki/%E7%A7%8B%E5%B4%96%E9%9B%86_(%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC)/%E5%8D%B704",
+   "verified": true
+  },
+  "trip": {
+   "id": "zhu-alone",
+   "text": "我爱热闹，也爱冷静；爱群居，也爱独处。",
+   "author": "朱自清",
+   "era": "近现代",
+   "work": "荷塘月色",
+   "source_url": "https://zh.wikisource.org/wiki/%E8%8D%B7%E5%A1%98%E6%9C%88%E8%89%B2",
+   "verified": true
+  },
+  "write": {
+   "id": "qizhongwei",
+   "text": "都云作者痴，谁解其中味？",
+   "author": "曹雪芹",
+   "era": "清",
+   "work": "红楼梦·第一回",
+   "source_url": "https://zh.wikisource.org/wiki/%E7%B4%85%E6%A8%93%E5%A4%A2/%E7%AC%AC001%E5%9B%9E",
+   "verified": true
+  },
+  "family": {
+   "id": "chanjuan",
+   "text": "但愿人长久，千里共婵娟。",
+   "author": "苏轼",
+   "era": "北宋",
+   "work": "水调歌头（明月几时有）",
+   "source_url": "https://zh.wikisource.org/wiki/%E6%B0%B4%E8%AA%BF%E6%AD%8C%E9%A0%AD_(%E6%98%8E%E6%9C%88%E5%B9%BE%E6%99%82%E6%9C%89)",
+   "verified": true
+  },
+  "swim": {
+   "id": "chekhov-hello",
+   "text": "“再见了，旧生活！”“你好，新生活！”",
+   "author": "契诃夫",
+   "era": "近现代 俄国",
+   "work": "樱桃园·第四幕",
+   "origin": "Прощай, старая жизнь!\nЗдравствуй, новая жизнь!",
+   "translation": "本项目自译",
+   "source_url": "https://ru.wikisource.org/wiki/%D0%92%D0%B8%D1%88%D0%BD%D1%91%D0%B2%D1%8B%D0%B9_%D1%81%D0%B0%D0%B4_(%D0%A7%D0%B5%D1%85%D0%BE%D0%B2)/%D0%94%D0%B5%D0%B9%D1%81%D1%82%D0%B2%D0%B8%D0%B5_%D1%87%D0%B5%D1%82%D0%B2%D1%91%D1%80%D1%82%D0%BE%D0%B5",
+   "verified": true
+  },
+  "run": {
+   "id": "wild-snail",
+   "text": "小蜗牛啊，慢慢地，慢慢地爬吧，富士山。",
+   "author": "网传",
+   "era": "",
+   "work": "网络流传",
+   "verified": false
+  },
+  "music": {
+   "id": "wupi",
+   "text": "人无癖不可与交，以其无深情也。",
+   "author": "张岱",
+   "era": "明末清初",
+   "work": "陶庵梦忆·祁止祥癖",
+   "source_url": "https://zh.wikisource.org/wiki/%E9%99%B6%E5%BA%B5%E5%A4%A2%E6%86%B6/%E5%8D%B704",
+   "verified": true
+  },
+  "sea": {
+   "id": "rimbaud-eternity",
+   "text": "找到了！什么？永恒。那是大海，与太阳一同离去。",
+   "author": "兰波",
+   "era": "19世纪 法国",
+   "work": "永恒",
+   "origin": "Elle est retrouvée.\nQuoi ? — L'Éternité.\nC'est la mer allée\nAvec le soleil",
+   "translation": "本项目自译",
+   "source_url": "https://fr.wikisource.org/wiki/Illuminations_(%C3%A9d._1886)/%C3%89ternit%C3%A9",
+   "verified": true
+  },
+  "camp": {
+   "id": "khayyam",
+   "text": "枝叶下一卷诗，一壶酒，一块面包，还有你。",
+   "author": "欧玛尔·海亚姆",
+   "era": "11—12世纪 波斯",
+   "work": "鲁拜集（菲茨杰拉德英译）",
+   "origin": "A Book of Verses underneath the Bough,\nA Jug of Wine, a Loaf of Bread--and Thou",
+   "translation": "本项目自译",
+   "source_url": "https://www.gutenberg.org/ebooks/246",
+   "verified": true
+  },
+  "stars": {
+   "id": "dante-stars",
+   "text": "于是我们走了出来，又看见了群星。",
+   "author": "但丁",
+   "era": "14世纪 意大利",
+   "work": "神曲·地狱篇·第三十四歌",
+   "origin": "E quindi uscimmo a riveder le stelle",
+   "translation": "本项目自译",
+   "source_url": "https://www.gutenberg.org/ebooks/1012",
+   "verified": true
+  },
+  "pet": {
+   "id": "xiaolinu",
+   "text": "裹盐迎得小狸奴，尽护山房万卷书。",
+   "author": "陆游",
+   "era": "南宋",
+   "work": "赠猫",
+   "source_url": "https://zh.wikisource.org/wiki/%E8%A5%BF%E6%B9%96%E9%81%8A%E8%A6%BD%E5%BF%97%E9%A4%98/%E4%B8%8B",
+   "verified": true
+  },
+  "read": {
+   "id": "kuaige",
+   "text": "痴儿了却公家事，快阁东西倚晚晴。",
+   "author": "黄庭坚",
+   "era": "北宋",
+   "work": "登快阁",
+   "source_url": "https://zh.wikisource.org/wiki/%E7%99%BB%E5%BF%AB%E9%96%A3",
+   "verified": true
+  }
+ },
+ "people": {
+  "2": {
+   "id": 2,
+   "display_name": "周屿",
+   "city": "宁波",
+   "bio": "虚构人物。修船厂的电工，周末爱往山里跑，话不多。",
+   "avatar_hue": 28,
+   "done": 2
+  },
+  "3": {
+   "id": 3,
+   "display_name": "沈禾",
+   "city": "绍兴",
+   "bio": "虚构人物。小学科学老师，办公桌上养着一缸水蚤。",
+   "avatar_hue": 96,
+   "done": 2
+  },
+  "4": {
+   "id": 4,
+   "display_name": "陈默",
+   "city": "黄山",
+   "bio": "虚构人物。民宿前台，看过很多客人出发，自己很少出发。",
+   "avatar_hue": 214,
+   "done": 1
+  },
+  "5": {
+   "id": 5,
+   "display_name": "许知夏",
+   "city": "南京",
+   "bio": "虚构人物。白天做字幕翻译，晚上写没人催的小说。",
+   "avatar_hue": 338,
+   "done": 2
+  },
+  "6": {
+   "id": 6,
+   "display_name": "顾遥",
+   "city": "昆明",
+   "bio": "虚构人物。自由插画师，行李箱常年摊在地上。",
+   "avatar_hue": 262,
+   "done": 2
+  },
+  "7": {
+   "id": 7,
+   "display_name": "唐一苇",
+   "city": "苏州",
+   "bio": "虚构人物。社区医院药剂师，家里有一把没人弹的琵琶。",
+   "avatar_hue": 152,
+   "done": 1
+  },
+  "8": {
+   "id": 8,
+   "display_name": "江念",
+   "city": "台州",
+   "bio": "虚构人物。海鲜市场的会计，凌晨四点比谁都清醒。",
+   "avatar_hue": 44,
+   "done": 1
+  },
+  "9": {
+   "id": 9,
+   "display_name": "何川",
+   "city": "重庆",
+   "bio": "虚构人物。桥梁检测员，在高处干活，却不敢往下看。",
+   "avatar_hue": 8,
+   "done": 1
+  },
+  "10": {
+   "id": 10,
+   "display_name": "苏棠",
+   "city": "广州",
+   "bio": "虚构人物。面包店学徒，会做可颂，不会做家里的菜。",
+   "avatar_hue": 310,
+   "done": 1
+  },
+  "11": {
+   "id": 11,
+   "display_name": "陆鸣",
+   "city": "西安",
+   "bio": "虚构人物。钟表维修师，擅长让停了的东西再走起来。",
+   "avatar_hue": 230,
+   "done": 1
+  },
+  "12": {
+   "id": 12,
+   "display_name": "魏青禾",
+   "city": "青岛",
+   "bio": "虚构人物。海洋馆讲解员，讲了六年鱼，自己不会游。",
+   "avatar_hue": 170,
+   "done": 1
+  }
+ },
+ "profiles": [
+  {
+   "user_id": 2,
+   "activity_key": "sunrise_hike",
+   "need_key": "companionship",
+   "share_note": "想陪家里人上去坐一会儿，看不看得到太阳都行。走得慢，不赶。"
+  },
+  {
+   "user_id": 3,
+   "activity_key": "sunrise_hike",
+   "need_key": "companionship",
+   "share_note": "找个能一起早起的人！我负责带姜茶和指认星星，你负责别让我睡回去。"
+  },
+  {
+   "user_id": 4,
+   "activity_key": "sunrise_hike",
+   "need_key": "courage",
+   "share_note": "我怕黑，所以想自己走一次夜路上山。不用陪，说声加油就行。"
+  },
+  {
+   "user_id": 5,
+   "activity_key": "write_story",
+   "need_key": "expression",
+   "share_note": "手里有一篇总也收不了尾的小说，想找一个同样卡在半路的人，互相读一读，不打分，也不催稿。"
+  },
+  {
+   "user_id": 6,
+   "activity_key": "solo_trip",
+   "need_key": "freedom",
+   "share_note": "各走各的，偶尔交换一张车窗外的照片。不约时间，不报行程。"
+  },
+  {
+   "user_id": 7,
+   "activity_key": "learn_instrument",
+   "need_key": "companionship",
+   "share_note": "口琴初学，会四句半。想和家里人一起合一首曲子，欢迎同样跑调的朋友。"
+  },
+  {
+   "user_id": 9,
+   "activity_key": "first_skydive",
+   "need_key": "courage",
+   "share_note": "天天在桥上，还是恐高。想跳一次看看自己到底怕的是啥子。"
+  },
+  {
+   "user_id": 10,
+   "activity_key": "family_cooking",
+   "need_key": "belonging",
+   "share_note": "想学会一道过年桌上一定有的菜。你家那道是什么？可以交换做法。"
+  },
+  {
+   "user_id": 11,
+   "activity_key": "old_friend",
+   "need_key": "peace",
+   "share_note": "有位老朋友，很久没联系了。没想好第一句说什么，也想听听别人是怎么开口的。"
+  },
+  {
+   "user_id": 12,
+   "activity_key": "learn_swim",
+   "need_key": "growth",
+   "share_note": "每周去两次泳池，记进步也记呛水。找个水平差不多的，互相报个数。"
+  }
+ ],
+ "needs": {
+  "phrases": {
+   "companionship": [
+    "一起(?!事故|案)",
+    "在(?:我|他|她|你)?(?:的)?(?:身边|旁边|身旁)",
+    "陪(?:着|伴|我|家人|孩子|朋友|[爸妈父母爷奶姥婆公他她你您])",
+    "没(?:有)?人陪",
+    "不(?:想|要|用|必)(?:再|总是|老是|一直|又)*(?:自己)?一个人",
+    "(?:怕|不敢)一个人",
+    "身边(?:有|是|坐着|站着|没有?(?:什么)?人)",
+    "(?:爸爸?|妈妈?|爸妈|爷爷|奶奶|外公|外婆|家人|孩子|朋友们?|[他她]们?)(?:也|都)在(?=$|场|旁|身|我)",
+    "孤单|孤独|冷清|相处",
+    "我们.{0,10}(?:安心|踏实)",
+    "(?:见不到|少见|多见|失去)(?:[爸妈父母爷奶姥婆公他她你您]|家人|朋友)"
+   ],
+   "being_seen": [
+    "被(?:人|别人|大家|他们|他|她)?(?:看见|看到|注意|留意|认可|肯定|理解|记住|听见)",
+    "没(?:有)?人(?:知道|注意|发现|在意|理解|懂|夸|问过|看见我|看到我)",
+    "(?:为|替|以)我(?:感到|而)?(?:骄傲|高兴|自豪|为荣)",
+    "(?:认可|肯定|夸|理解|懂|在意|记得)(?:过)?我(?!们)",
+    "被(?:人|别人|大家|他们|他|她)?(?:忽略|忽视)"
+   ],
+   "freedom": [
+    "自由(?!泳|职业|落体)",
+    "(?<![每有哪怕敢])一个人(?:去|走|出发|旅行|待|静|也|就|自在)",
+    "(?:按|照)(?:着)?(?:我)?自己的(?:节奏|想法|意思|步子)",
+    "不(?:用|必)(?:再)?(?:向|跟|和|对)?(?:谁|别人|任何人)(?:交代|报备|请示)",
+    "不(?:用|必)(?:再)?(?:看.{1,4}脸色|迁就)",
+    "自己(?:做主|说了算)",
+    "没(?:有)?人(?:管|催|打扰)",
+    "被.{0,4}(?:管着|束缚|绑住|困住|安排)",
+    "无拘无束|说走就走|透口气|喘口气|逃离"
+   ],
+   "courage": [
+    "勇气|勇敢|退缩|恐惧|胆小|胆怯|豁出去",
+    "不敢|(?:终于|居然|真的|自己|我|也)敢",
+    "害怕(?!.{0,8}(?:机会|来不及|失去|见不到|一个人))",
+    "怕(?:自己)?(?:失败|丢脸|出丑|做不好|做不到|搞砸|被笑|被人笑|高(?!考)|水)",
+    "(?:迈|跨|踏)(?:出|过)(?:了)?(?:那|这|第)?一步"
+   ],
+   "belonging": [
+    "归属|接纳|融入|格格不入|合群",
+    "(?:不|没有)属于",
+    "自己人(?!生)|(?<![国海户野])外人",
+    "家的(?:感觉|味道)|像(?:是)?(?:回到了?|在)?(?:自己)?家(?:里|人)?(?:一样|似的)",
+    "想回家|老家|故乡|家乡",
+    "不(?:用|必)(?:再)?解释自己"
+   ],
+   "expression": [
+    "说(?:不)?出(?:来|口)|没说出",
+    "心里(?:的|有|那些)话|有话(?:想|要|没)|想说的话|一直想说",
+    "想(?:对|跟|和).{1,6}说",
+    "写(?:出来|下来|给)|讲给.{1,6}听",
+    "表达|倾诉|憋着|憋在|藏在心里|闷在心里"
+   ],
+   "growth": [
+    "成长|进步|长进|突破",
+    "学会|学到|学懂",
+    "坚持(?:下来|到底|住)",
+    "变(?:得)?(?:更好|更强|厉害)",
+    "比(?:以前|从前|过去|去年|原来)",
+    "证明(?:我|自己)(?:能|可以|行|做得到)"
+   ],
+   "peace": [
+    "和解|原谅|释怀|心结|告一段落",
+    "亏欠|愧疚|内疚|自责|对不起|道歉",
+    "道别|告别|没(?:有)?(?:来得及|好好)(?:跟|和|对)?.{0,3}(?:说|道)",
+    "放不下(?!手机|工作)|放下(?:过去|执念|这件事|那件事|那段)",
+    "过不去|跟自己较劲|后悔"
+   ]
+  },
+  "reasons": {
+   "companionship": "也许比起把这件事做完，你更想和在意的人多待一会儿。",
+   "being_seen": "也许你希望有人留意到你的努力和感受。",
+   "freedom": "也许你想要一段能按自己节奏走的时间。",
+   "courage": "也许你在意的，是自己敢不敢迈出那一步。",
+   "belonging": "也许你在找一个可以回去、不必解释自己的地方。",
+   "expression": "也许你心里有些话，一直想说出来。",
+   "growth": "也许你想看到自己比从前多会一点、多懂一点。",
+   "peace": "也许有一段过去、一个人，或者自己，你想好好告一段落。"
+  },
+  "none": "没有直接依据，列出来供你对照。",
+  "negated": "(?<!是)(?<!不是)(?:不想|不要|不需要|不是|并非|不在乎|不在意|不觉得|不稀罕)(?:再|总是|老是|一直|又|去|很|太|因为|为了|觉得|想要|想|要|让|和|跟|谁|别人|任何人|大家|家人|朋友|[他她你]们?)*$",
+  "support": "不想(?:再|继续)?活(?!动|跃|[在得成出])|(?:没有|没了|失去)活下去的|活着(?:真的?)?没(?:有)?(?:意思|意义)|我.{0,4}活不下去|(?:结束|了结)(?:掉|了)?(?:我|自己|我自己)?(?:的)?(?:生命|性命|这一生)|自杀(?!式|性)|(?<!年)轻生|自残|(?<!独)自伤(?![心感])|割腕|上吊|寻死|寻短见|一死了之|伤害(?:我)?自己(?!的(?!身体))|想(?:要)?(?:跳楼|离开(?:这个)?(?:世界|人世|人间))|从(?:这个)?世界上?消失|(?<![累忙笑烦气热冷困饿渴急尬笨][得到])(?<!不)想(?:去)?死(?:掉|算了|的(?:念头|心))?(?:了)?(?=$|[，。！？；、,.!?;…])|(?:不如|还是)死了|(?<![累忙笑烦气热冷困饿渴急])死了算了|suicide|killmyself",
+  "notice": "谢谢你愿意写下来。你现在的感受比这份清单重要，我们先停在这里。这个原型不能提供危机支持，请联系一位你信任的人，或当地的紧急服务。在中国大陆，可以拨打 12356 心理援助热线；如果有紧急危险，请拨打 120 或 110。"
+ },
+ "questions": {
+  "1": "想象一下，「{title}」今年已经做成了。那一刻，身边有谁？你心里是什么感觉？",
+  "2": "是什么让「{title}」一直没有发生？不用怪自己，说说每次想起它时的心情就好。",
+  "3": "「{title}」没有发生，你最舍不得的是什么？"
+ },
+ "rule": "只有想做的事和内心的需求都相同，而且双方都主动开启了匹配，才会出现在这里。没有合适的人时，不会用别人凑数。",
+ "replies": {
+  "activity": {
+   "sunrise_hike": [
+    "我把看日出的路线存了很久，一直没定日子。最怕的不是早起，是到了山顶身边没有人。",
+    "我想先挑一座矮一点的山试试。能看到天亮就好，不用非得是最高的那座。"
+   ],
+   "write_story": [
+    "我的小说一直收不了尾。每次打开，都先从头读一遍，读完就不想写了。",
+    "我想先定下一个结尾，写得不好也先留着。"
+   ],
+   "solo_trip": [
+    "我的行李清单写过好几版，票一直没有买。",
+    "我想先把去的那张票定下来，别的到了再说。"
+   ],
+   "learn_instrument": [
+    "我练来练去总是那几句，后面的一直没敢往下学。",
+    "我想先把一首很短的曲子从头到尾练完，慢一点也行。"
+   ],
+   "first_skydive": [
+    "跳伞的视频我看过很多遍，每次看到舱门打开就关掉了。",
+    "我打算先去现场看别人跳一次，再决定自己跳不跳。"
+   ],
+   "family_cooking": [
+    "家里那道菜我记得味道，自己做出来总差一点。",
+    "我想下次回家时站在旁边看一遍，把用量记下来。"
+   ],
+   "learn_swim": [
+    "我现在游不了多远，一慌就想站起来。",
+    "我想先学会在水里不着急，距离慢慢加。"
+   ],
+   "old_friend": [
+    "那位朋友的号码我还记得，一直没有拨出去。",
+    "我想先发一张旧照片过去，不急着约时间。"
+   ]
+  },
+  "need": {
+   "companionship": [
+    "对我来说，有人一起在路上，比做成这件事本身更重要。",
+    "我不需要一直有话说。旁边有人，就已经很不一样了。"
+   ],
+   "being_seen": [
+    "我很少跟别人提自己花了多少力气，说出来总觉得像在邀功。",
+    "有人记得我做过什么，我就会想再往前走一点。"
+   ],
+   "freedom": [
+    "我想试一次不用跟谁解释的安排，哪怕只有一天。",
+    "我喜欢各走各的，到了某个地方再碰头。"
+   ],
+   "courage": [
+    "我总说等准备好再去，其实是有点怕。",
+    "我想先做一个小到不会反悔的动作。"
+   ],
+   "belonging": [
+    "我一直在找一个不用先介绍自己的地方。",
+    "能有一件固定一起做的事，我会觉得踏实。"
+   ],
+   "expression": [
+    "有些话我在心里排练过很多遍，一直没有说出口。",
+    "我想先说给一个人听，不用说得很完整。"
+   ],
+   "growth": [
+    "我想看到自己比上个月多会一点点，不用很多。",
+    "我开始把每次的小进展记下来，回头看比想象中多。"
+   ],
+   "peace": [
+    "有件过去的事，我还没有好好跟自己说完。",
+    "我不求一下子放下，能平静地想起它就好。"
+   ]
+  },
+  "last": "（预先写好的回信到这里就用完了。真正使用时，这里会等对方自己来写。）"
+ },
+ "deep": {
+  "layers": [
+   [
+    "一件小事",
+    "关于「{activity}」，有没有一件你没告诉过别人的小事？"
+   ],
+   [
+    "它的分量",
+    "这件事真正对你意味着什么？"
+   ],
+   [
+    "怎么相伴",
+    "如果一起做，你希望对方怎么陪你？"
+   ]
+  ],
+  "small": {
+   "sunrise_hike": "我其实去过一次山脚。那天闹钟响了，我坐在车里等到天亮，没有上去。",
+   "write_story": "我给小说里的一个人用了自己小时候的小名，没有人发现。",
+   "solo_trip": "我有一次把票加进了购物车，看着它过期，也没有跟谁说。",
+   "learn_instrument": "我只在没人在家的时候练，听到开门声就停下来。",
+   "first_skydive": "我跟别人说是天气不好才没跳成，其实取消的时候我松了一口气。",
+   "family_cooking": "有一次做坏了，我没告诉家里人，自己把它吃完了。",
+   "learn_swim": "朋友约我去海边，我总说不爱晒太阳，其实是不会游泳。",
+   "old_friend": "我路过他家楼下好几次，每次都只是抬头看一眼。"
+  },
+  "meaning": {
+   "companionship": "我想要的可能不是做成这件事，而是回头的时候，有人也在。",
+   "being_seen": "我希望有人知道，我为它努力过，哪怕最后没有做成。",
+   "freedom": "它像是一小块只属于我的时间，不用先问谁可不可以。",
+   "courage": "我想知道，害怕的时候我也能往前走一步。",
+   "belonging": "我想在做这件事的时候，觉得自己本来就属于这里。",
+   "expression": "有些话我直接说不出口，也许能借着它说出来。",
+   "growth": "我想证明现在的我，和几年前停在原地的我不一样了。",
+   "peace": "做完它，我大概就能好好跟那段日子道别了。"
+  },
+  "company": {
+   "companionship": "不用一直找话说。走得慢的时候等等我，就很好。",
+   "being_seen": "不用夸我。告诉我你留意到了什么，我会很高兴。",
+   "freedom": "各自按自己的步子来，约好一个碰头的地方就行。",
+   "courage": "别催我，也别替我决定。我犹豫的时候，陪我多站一会儿。",
+   "belonging": "把我当成老熟人就好，不用特别照顾。",
+   "expression": "我说得乱的时候，先听完，不用急着给建议。",
+   "growth": "每次结束问我一句「今天多会了什么」，就够了。",
+   "peace": "如果我突然安静下来，不用问为什么，坐在旁边就好。"
+  }
+ },
+ "clues": {
+  "time": {
+   "dawn": [
+    "日出",
+    "清晨",
+    "凌晨",
+    "天亮",
+    "一早"
+   ],
+   "dusk": [
+    "日落",
+    "黄昏",
+    "傍晚",
+    "夕阳",
+    "晚霞"
+   ],
+   "night": [
+    "晚上",
+    "半夜",
+    "夜里",
+    "深夜",
+    "星空",
+    "星星",
+    "跨年"
+   ],
+   "day": [
+    "中午",
+    "下午",
+    "上午",
+    "白天"
+   ]
+  },
+  "weather": {
+   "rain": [
+    "下雨",
+    "大雨",
+    "暴雨",
+    "淋雨"
+   ],
+   "snow": [
+    "下雪",
+    "大雪",
+    "初雪",
+    "雪场",
+    "滑雪"
+   ],
+   "wind": [
+    "大风",
+    "台风"
+   ],
+   "sun": [
+    "晴天",
+    "太阳",
+    "阳光"
+   ]
+  },
+  "people": {
+   "alone": [
+    "一个人",
+    "独自",
+    "自己去"
+   ],
+   "group": [
+    "全家",
+    "大家",
+    "同学们",
+    "朋友们",
+    "聚会",
+    "一群"
+   ],
+   "two": [
+    "和",
+    "跟",
+    "陪",
+    "一起"
+   ]
+  },
+  "mood": {
+   "calm": [
+    "安心",
+    "平静",
+    "慢慢",
+    "安静",
+    "发呆"
+   ],
+   "proud": [
+    "终于",
+    "第一次",
+    "完成",
+    "学会",
+    "考过",
+    "跑完"
+   ],
+   "tender": [
+    "想念",
+    "外婆",
+    "奶奶",
+    "爸爸",
+    "妈妈",
+    "告别",
+    "眼泪"
+   ],
+   "joy": [
+    "开心",
+    "好玩",
+    "大笑",
+    "太棒",
+    "快乐"
+   ]
+  }
+ },
+ "casts": {
+  "couple": [
+   "heart",
+   [
+    [
+     "小满",
+     [
+      "hike",
+      "music",
+      "cook",
+      "sea",
+      "pet",
+      "read",
+      "stars"
+     ]
+    ],
+    [
+     "阿泽",
+     [
+      "run",
+      "camp",
+      "city",
+      "paint",
+      "swim",
+      "home",
+      "train"
+     ]
+    ]
+   ]
+  ],
+  "family": [
+   "table",
+   [
+    [
+     "妈妈",
+     [
+      "cook",
+      "plant",
+      "sea",
+      "read",
+      "home",
+      "music"
+     ]
+    ],
+    [
+     "爸爸",
+     [
+      "hike",
+      "train",
+      "swim",
+      "camp",
+      "write",
+      "city"
+     ]
+    ],
+    [
+     "小禾",
+     [
+      "paint",
+      "ski",
+      "pet",
+      "stars",
+      "run",
+      "music"
+     ]
+    ],
+    [
+     "外婆",
+     [
+      "plant",
+      "family",
+      "cook",
+      "sea",
+      "write",
+      "home"
+     ]
+    ]
+   ]
+  ],
+  "friends": [
+   "ring",
+   [
+    [
+     "阿岚",
+     [
+      "ski",
+      "music",
+      "hike",
+      "city",
+      "read",
+      "sea"
+     ]
+    ],
+    [
+     "老周",
+     [
+      "camp",
+      "run",
+      "cook",
+      "train",
+      "stars",
+      "pet"
+     ]
+    ],
+    [
+     "可可",
+     [
+      "paint",
+      "sea",
+      "city",
+      "plant",
+      "swim",
+      "music"
+     ]
+    ],
+    [
+     "小北",
+     [
+      "swim",
+      "stars",
+      "write",
+      "hike",
+      "home",
+      "run"
+     ]
+    ],
+    [
+     "圆圆",
+     [
+      "pet",
+      "read",
+      "ski",
+      "cook",
+      "camp",
+      "city"
+     ]
+    ]
+   ]
+  ]
+ }
+}
