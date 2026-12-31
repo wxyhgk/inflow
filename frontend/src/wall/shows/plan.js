@@ -1,6 +1,6 @@
-import { clamp, lerp, MEADOW, TINTS } from "../clay/colors.js";
+import { clamp, lerp, TINTS } from "../clay/colors.js";
 import { hop, path, pop, ring } from "../clay/land.js";
-import { TREES } from "../clay/models.js";
+import { drift, gait, tasteOf } from "../clay/taste.js";
 import { chance, GAP, layout } from "../world.js";
 import { spring } from "./feel.js";
 
@@ -23,7 +23,7 @@ export function plan({ devices, seed }) {
     const { tint, thing, called } = devices[i];
     const own = Math.min(size, s.width / 58); // 只待在自己屏里的东西，窄屏上小一点，免得被切掉
     const [mid, top, foot] = [line - rows[s.row].line, line - s.lift - s.height, line - s.lift];
-    return { ...s, i, size: own, cx: s.x + s.width / 2, cy: (top + foot) / 2, top, foot, mid, up: top - mid, down: foot - mid, tint, thing, called };
+    return { ...s, i, size: own, cx: s.x + s.width / 2, cy: (top + foot) / 2, top, foot, mid, up: top - mid, down: foot - mid, tint, thing, called, taste: tasteOf(thing, tint) };
   });
   for (const s of seats) {
     const at = (col, row) => seats.find((q) => q.col === s.col + col && q.row === s.row + row);
@@ -175,14 +175,15 @@ export function strip({ seats, size, seed }) {
 }
 
 export const meadows = ({ seats, seed }) =>
-  seats.flatMap((s) =>
-    [0, 1, 2, 3].map((n) => [
+  seats.flatMap((s) => {
+    const whole = [s.cx, s.mid, Math.max(s.width, s.foot - s.top) * 0.8, s.taste.ground[0]]; // 整块先是他的颜色
+    return [whole, whole, ...[0, 1, 2, 3].map((n) => [
       s.x + s.width * (0.14 + 0.24 * n + 0.1 * chance(seed, s.tint * 9 + n)),
       s.mid + (n % 2 ? s.down * 0.4 : s.up * 0.42),
-      Math.min(44, s.width * 0.34),
-      MEADOW[(s.tint + (n % 2) * 3) % MEADOW.length],
-    ]),
-  );
+      Math.min(70, s.width * 0.5),
+      s.taste.ground[(n + 1) % 2],
+    ])];
+  });
 
 // 屏幕后半边能放东西的地方，近的、靠中间的在前。from 是离中线多远才开始放；below 是放在中线下面
 export function plots(p, seat, from, below) {
@@ -216,7 +217,7 @@ export function furnish(p, from) {
     const all = plots(p, seat, ...(typeof from === "function" ? from(seat) : [from]));
     const mine = Math.min(7, Math.max(3, Math.ceil(all.length * 0.55)), all.length);
     seat.homes = all.slice(0, mine);
-    seat.woods = all.slice(mine, mine + 16).map((spot, n) => ({ ...spot, name: TREES[Math.floor(chance(p.seed, seat.tint * 77 + n) * TREES.length)], size: 0.62 + chance(p.seed, seat.tint * 55 + n) * 0.22 }));
+    seat.woods = all.slice(mine, mine + 16).map((spot, n) => ({ ...spot, name: treeOf(seat, chance(p.seed, seat.tint * 77 + n)), size: 0.62 + chance(p.seed, seat.tint * 55 + n) * 0.22 }));
   }
 }
 
@@ -231,6 +232,28 @@ export function cast(list, g, p, seat, view, t) {
     list.push([y, () => view.art.thing(g, thing.icon, seat.tint, x, y - hop(since / 0.4, 7), 0.8 * seat.size * born, pop(since - 0.35))]);
     if (since > 0) list.push([999, () => ring(g, x, y - 6, since, 24 * seat.size)]);
   });
+}
+
+// 他的树：roll 从 0 到 1
+export const treeOf = ({ taste: { trees } }, roll) => trees[Math.floor(roll * trees.length)];
+
+// 他自己那块屏里飘着的东西，一直在飘
+export function air(g, p, view, t) {
+  const s = p.seats[view.seat];
+  const count = Math.round(clamp((s.width * (s.foot - s.top)) / 700, 9, 26));
+  drift(g, s.taste.bit, t, p.seed + s.tint, { cx: s.cx, cy: s.cy, wide: s.width, high: (s.foot - s.top) * 0.96, count, size: s.size * 1.15, a: 0.95 });
+}
+
+// 画一个人：按他的爱好动，身边跟着他的东西，走到谁的屏里就带到谁那儿。停下来以后（p.rest）回到原地
+export function person(g, p, view, seat, x, y, size, squash, t, u) {
+  const [dx, up, lean] = gait(seat.taste.move, t, seat.tint, clamp(u * 2) * clamp((p.rest - u) * 2));
+  drift(g, seat.taste.bit, t, p.seed + seat.tint * 7 + 3, { cx: x, cy: y - 15 * size, wide: 24 * size, high: 24 * size, count: 4, size: 0.85 * size, a: clamp(u * 2) });
+  g.save();
+  g.translate(x, y);
+  g.rotate(lean);
+  g.translate(-x, -y);
+  view.art.person(g, seat.tint, x + dx * size, y - up * size, size, squash);
+  g.restore();
 }
 
 export const act = (list) => list.sort((a, b) => a[0] - b[0]).forEach(([, draw]) => draw());

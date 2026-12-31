@@ -54,7 +54,7 @@ export function useWall(demo) {
       const made = demo
         ? await api.enterShow(demo, { ...screenNow(), key: before?.key, was: was ?? before?.id })
         : code ? await api.joinWall(code, screenNow(), was) : await api.createWall(screenNow(), show);
-      const next = { code: made.wall.code, id: made.device_id, key: made.key, name: made.name };
+      const next = { code: made.wall.code, id: made.device_id, key: made.key, name: made.name, real: made.real };
       through(next.key);
       keep(next);
       if (!demo) sessionStorage.removeItem(LEFT);

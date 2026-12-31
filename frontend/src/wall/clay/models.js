@@ -172,6 +172,25 @@ export const MODELS = {
     lathe(c, 0, 0, [[0.05, 0], [0.05, 0.16]], C.trunk);
     for (const [r, z] of [[0.28, 0.14], [0.22, 0.36], [0.15, 0.57]]) lathe(c, 0, 0, [[r, z], [0.02, z + 0.36]], C.pine);
   },
+  frost(c) {
+    MODELS.pine(c);
+    for (const [r, z] of [[0.17, 0.32], [0.13, 0.54], [0.1, 0.74]]) lathe(c, 0, 0, [[r, z], [0.02, z + 0.2]], "#ffffff");
+  },
+  palm(c) {
+    shadow(c, 0, 0, 0.32);
+    for (let i = 0; i < 6; i++) lathe(c, 0.02 * i, 0, [[0.055, i * 0.13], [0.045, (i + 1) * 0.13]], C.trunk);
+    const [x, y] = at(0.12, 0, 0.8);
+    c.lineCap = "round";
+    [[-0.5, 0.12], [0.5, 0.12], [-0.42, -0.2], [0.42, -0.2], [0, -0.34], [-0.2, 0.24], [0.22, 0.24]].forEach(([dx, dy], i) => {
+      c.strokeStyle = i % 2 ? C.leaf : "#5fd08a";
+      c.lineWidth = 0.11 * U;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.quadraticCurveTo(x + dx * 0.6 * U, y + (dy - 0.24) * U, x + dx * U, y + dy * U);
+      c.stroke();
+    });
+    ball(c, 0.1, 0.05, 0.76, 0.06, "#b9794a");
+  },
   pot(c) {
     shadow(c, 0, 0, 0.5);
     lathe(c, 0, 0, [[0.36, 0], [0.5, 0.2], [0.5, 0.42]], "#ff6f61");

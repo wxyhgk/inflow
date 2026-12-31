@@ -56,6 +56,7 @@ class Wall:
     arranging: bool = True
     ripple: dict | None = None
     show: str = "walk"
+    demo: bool = False  # 从演示链接开的：不算附近的，见 shows.py
     chosen: bool = False  # 有人亲手挑过玩法，就不再自动换
     ordered: bool = False  # 位置已经定了，点楼不再重排
     host: str = ""  # 开屏的人那块；他走了先轮到他的另一块，再轮到第一块
@@ -259,6 +260,14 @@ def crowd(code: str) -> dict[str, int]:
         return {d.id: d.user_id for d in _here(_walls[code])} if code in _walls else {}
 
 
+def as_demo(code: str) -> int:
+    """这面墙是从演示链接开的。返回它的种子，用来决定演示人物先放哪一件。"""
+    with _lock:
+        wall = _find(code)
+        wall.demo = True
+        return wall.seed
+
+
 def drop(code: str) -> None:
     with _lock:
         _walls.pop(code, None)
@@ -281,7 +290,7 @@ def nearby(conn: sqlite3.Connection, user_id: int) -> list[dict]:
     """自己的屏已经在里面的（mine）和已经连接的人开的，演着也能进。别人的仍要四位数。"""
     with _lock:
         _sweep()
-        found = [(w.code, w.show, _here(w)) for w in _walls.values()]
+        found = [(w.code, w.show, _here(w)) for w in _walls.values() if not w.demo]
         found = [(code, show, [d.tint for d in here], {d.user_id for d in here}) for code, show, here in reversed(found)]
     near = [
         {"code": code, "show": show, "tints": tints, "mine": user_id in people}
@@ -388,9 +397,14 @@ def heard(code: str, device_id: str, seen: int | None) -> tuple[int, list[dict]]
 
 
 def mine(conn: sqlite3.Connection, user_id: int, code: str, device_id: str) -> list[dict]:
-    """自己能点的几件，只给自己那块屏。每一类先出一件，免得七件都一样。"""
+    """自己能点的几件，只给自己那块屏。"""
     with _lock:
         _own(_member(code, user_id), user_id, device_id)
+    return tastes(conn, user_id)
+
+
+def tastes(conn: sqlite3.Connection, user_id: int) -> list[dict]:
+    """一个人的爱好：每一类先出一件，免得七件都一样。"""
     things = _open(conn, user_id, 200)
     seen: set[str] = set()
     first = [t for t in things if not (t["icon"] in seen or seen.add(t["icon"]))]

@@ -93,22 +93,26 @@ const made = (wall, device, more) => ({ ...more, device_id: device.id, wall: tel
 // 同一批人，每个人做成过的事：演示人物照名单，自己照清单
 const thingsOf = (user, mine) => (user.icons ? user.icons.map((icon, i) => ({ id: i + 1, icon })) : mine());
 
-function enterShow(kind, { key, was, ...screen }) {
+function enterShow(kind, { key, was, ...screen }, me, mine) {
   if (!Object.hasOwn(seed.casts, kind)) throw lost("这个演示");
   const [show, cast] = seed.casts[kind];
   let wall = walls.get(shows.get(kind));
   if (!wall?.devices.length) wall = null;
   const back = wall?.devices.find((d) => d.id === was && passes.get(key) === d.user);
-  if (back) return made(wall, back, { key, name: back.user.name });
+  if (back) return made(wall, back, { key, name: back.user.name ?? back.user.display_name });
   const count = (name) => wall?.devices.filter((d) => d.user.name === name).length ?? 0;
-  const [name, icons] = [...cast].sort((a, b) => count(a[0]) - count(b[0]))[0];
-  const already = count(name);
-  const user = wall?.devices.find((d) => d.user.name === name)?.user ?? { name, icons };
+  // 第一块屏是自己，带自己清单上做成的事；其余的是演示人物
+  const self = !wall && mine().length > 0;
+  const [name, icons] = self ? [me.display_name, mine().map((t) => t.icon)] : [...cast].sort((a, b) => count(a[0]) - count(b[0]))[0];
+  const user = self ? me : wall?.devices.find((d) => d.user.name === name)?.user ?? { name, icons };
   let device;
   if (wall) device = enter(wall, user, screen);
   else ({ wall, device } = open(user, screen, show, icons));
   shows.set(kind, wall.code);
-  Object.assign(device, { thing: icons[already % icons.length], called: now() + AHEAD });
+  // 头一件场上还没有的；演示人物每一场从不同的一件数起
+  const from = self ? 0 : wall.seed % icons.length;
+  const turned = [...icons.slice(from), ...icons.slice(0, from)];
+  Object.assign(device, { thing: turned.find((icon) => !wall.devices.some((d) => d.thing === icon)) ?? turned[0], called: now() + AHEAD });
   start(wall, AFTER);
   const pass = token();
   passes.set(pass, user);
@@ -121,7 +125,7 @@ export function handle(method, path, body, me, mine) {
   const user = pass ? passes.get(pass[1]) : me;
   if (!user) throw new Refused(404, "show_over", "这一场已经散了，请重新打开。");
   const [, first, ...parts] = (pass?.[2] ?? path).split("/");
-  if (first === "shows") return enterShow(parts[0], body);
+  if (first === "shows") return enterShow(parts[0], body, me, mine);
   if (parts[0] === "clock") return { now: now() };
   if (parts[0] === "nearby") return { walls: [] };
   if (!parts.length) {

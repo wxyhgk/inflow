@@ -1,9 +1,10 @@
 import { alpha, C, clamp, dark, lerp, lit } from "../clay/colors.js";
-import { BURST, burst, ground, hop, pop, sea } from "../clay/land.js";
+import { ground, hop, pop, sea } from "../clay/land.js";
+import { shower } from "../clay/taste.js";
 import { lunchbox } from "../clay/studio.js";
 import { GAP } from "../world.js";
 import { glide, SETTLED, snap, spring } from "./feel.js";
-import { act, around, cast, colorOf, furnish, homeOf, meadows, plan, secondsSince, strip } from "./plan.js";
+import { act, air, around, cast, colorOf, furnish, homeOf, meadows, person, plan, secondsSince, strip } from "./plan.js";
 
 // 圆桌：一张大圆桌横跨所有屏，菜在转盘上从一块屏转到下一块屏，转到谁面前谁打包带走。
 const TAU = Math.PI * 2;
@@ -158,7 +159,7 @@ export function life(g, p, view, t, epoch) {
   const steps = walk > 0 && walk < 1 ? Math.abs(Math.sin(walk * 16)) * 2.4 : 0;
   const cheer = hop(secondsSince(s.called, t) / 0.5 - 0.6, 5) + hop((u - 0.05 - s.i * 0.08) / 0.45, 6) + hop((u - p.pack + 0.3) / 0.45, 5);
   const [px, py] = [s.cx - 9 * s.size * walk, lerp(s.sit, s.rest, walk)];
-  const body = [py, () => view.art.person(g, s.tint, px, py - cheer - steps, 0.86 * s.size, pop(u - p.pack - PACK - HOME))];
+  const body = [py, () => person(g, p, view, s, px, py - cheer - steps, 0.86 * s.size, pop(u - p.pack - PACK - HOME), t, u)];
   if (walk < 0.5 && !s.below) list.push(body);
   act(list);
 
@@ -245,14 +246,13 @@ export function life(g, p, view, t, epoch) {
     const given = p.giver(s.i);
     const carried = walk > 0 && walk < 1 ? 2 + Math.abs(Math.sin(walk * 16)) * 2 : 0;
     lunchbox(g, box[0], box[1] - carried, given.tint, 0.84 * s.size * spring(u - p.pack), clamp((u - p.pack - 1.05) / 0.22));
-    burst(g, box[0], box[1] - 10, u - p.pack - 1.3, 20 * s.size, 14);
+    shower(g, [given.taste], box[0], box[1] - 10, u - p.pack - 1.3, 28 * s.size, 14);
   }
   if (walk >= 0.5 || s.below) body[1]();
-  if (u > 0 && u < BURST + 0.1) burst(g, s.cx, p.flat ? cy + ry * 0.4 : s.sit, u - 0.05, 34 * s.size, 18);
+  air(g, p, view, t);
+  shower(g, seats.map((q) => q.taste), s.cx, p.flat ? cy + ry * 0.4 : s.sit, u - 0.05, 40 * s.size, 20);
 }
 
-// 停稳了等人拨的那几秒没有东西在动
-export const idle = (p, u) => (u > p.stop + 0.6 && u < p.pack - 0.6 ? p.pack - 0.55 : null);
 export const still = (p) => p.spins[0].at + p.spins[0].long + 1.5;
 export const kept = (p, i) => {
   const { thing, tint } = p.giver(i);

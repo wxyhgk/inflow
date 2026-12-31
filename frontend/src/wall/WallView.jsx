@@ -13,7 +13,7 @@ import { useWall } from "./useWall.js";
 import "./wall.css";
 
 const SEEDLING = [{ id: null, icon: "sprout" }]; // 一件都还没做成，也有一座小房子可以点
-const AGAIN = 5000; // 演示演完停多久再来一遍
+const AGAIN = 700; // 演完停一下就从头再来，一直循环
 const HOWTO = 9000; // 怎么摆，说这么久
 const REACH = 13; // 点偏多少毫米以内还算点到
 
@@ -83,8 +83,8 @@ function Wall({ session, wall, act, leave, time, clock, fresh, demo }) {
   const [adjusting, setAdjusting] = useState(false);
   const [mapping, setMapping] = useState(fresh && wall.devices.length > 1); // 刚进来：先说自己在哪一边
   const done = useDone({ show, wall, world, seat, time, clock, demo });
-  // 演示的一直循环，由开屏的那块说重来
-  const lead = demo && done && wall.host === id;
+  // 一直循环，由开屏的那块说重来
+  const lead = done && wall.host === id;
   useEffect(() => {
     if (!lead) return undefined;
     const timer = setTimeout(() => act(api.arrangeWall(wall.code, false)), AGAIN);
@@ -101,9 +101,8 @@ function Wall({ session, wall, act, leave, time, clock, fresh, demo }) {
   function tap({ x, y }) {
     setMapping(false);
     if (!show.together) return act(api.rippleWall(wall.code, Math.max(0, x)));
-    // 演起来才进来的先带着小苗，也可以换成自己的
-    const late = !calling && me.thing === "sprout" && own[0]?.id;
-    if ((!calling && !late) || !own.length) return undefined;
+    // 演着也能换一件：地面、树、飘的东西都跟着变
+    if (!own.length || (!calling && !own[0].id)) return undefined;
     const far = world.seats[seat].homes.slice(0, own.length).map((home) => Math.hypot(home.x - x, home.y - 6 - y));
     const n = far.indexOf(Math.min(...far));
     // 第一次点哪儿都算最近的那座；点过以后要点准了才换，再点同一座就收回
@@ -114,10 +113,9 @@ function Wall({ session, wall, act, leave, time, clock, fresh, demo }) {
   }
 
   const host = wall.devices.find((d) => d.id === wall.host)?.who === me.who; // 开屏的人用哪一块都能换
-  const free = wall.arranging || done; // 正在演的时候不放换玩法的按钮
   const panel = adjusting || (!show.together && wall.arranging);
   return (
-    <main className="wall" data-arranging={wall.arranging} data-show={show.id} data-done={done}>
+    <main className="wall" data-arranging={wall.arranging} data-show={show.id}>
       <Stage
         show={show} wall={wall} world={world} seat={seat} time={time} clock={clock} own={own} picked={picked} onTap={tap}
         onFlick={(by) => show.id === "table" && !wall.arranging && act(api.spinTable(wall.code, by))}
@@ -130,20 +128,14 @@ function Wall({ session, wall, act, leave, time, clock, fresh, demo }) {
         )}
       </div>
       {(demo ? wall.devices.length === 1 : calling) && !panel && !mapping && <Code code={wall.code} demo={demo} />}
-      {demo && !panel && <p className="wall-name">演示人物 · {session.name}</p>}
+      {demo && !panel && <p className="wall-name">{session.real ? session.name : `演示人物 · ${session.name}`}</p>}
       {panel && (
         <Arrange key={wall.show} wall={wall} id={id} act={act} leave={leave} demo={demo} onClose={adjusting ? () => setAdjusting(false) : undefined} />
       )}
       {!panel && !mapping && <Button className="wall-again" onClick={() => setAdjusting(true)}>调整</Button>}
-      {(demo ? host && panel : done || (host && (free || panel))) && (
+      {(host && (panel || (!demo && wall.arranging))) && (
         <div className="wall-foot">
-          {done && !panel && (
-            <div className="wall-row">
-              <Button onClick={leave}>离开</Button>
-              {host && <Button variant="primary" onClick={() => act(api.arrangeWall(wall.code, false))}>重播</Button>}
-            </div>
-          )}
-          {host && <Picker wall={wall} act={act} />}
+          <Picker wall={wall} act={act} />
         </div>
       )}
     </main>
@@ -181,6 +173,7 @@ export default function WallView({ code, demo }) {
 
   const inside = session && wall?.devices.some((d) => d.id === session.id);
   if (!inside && demo) return error && <div className="wall-error"><ErrorNote error={error} onRetry={() => enter()} /></div>;
+  if (session && !wall && !error) return null; // 刷新后正在接回去：这时放进门页，会把自己又带进去一次
   if (!inside) return <Door enter={enter} error={error} />;
   return (
     <>

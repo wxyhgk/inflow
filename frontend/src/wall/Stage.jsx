@@ -7,7 +7,7 @@ import { shift } from "./place.js";
 import { aim } from "./shows/plan.js";
 
 const STILL_FOR = 4000; // 减少动态效果时，「拼好」停多久再换成「分开后」
-const SETTLE = 2600; // 点一下、刚进来，多久以后全都停稳
+const FADE = 500; // 从头再来时，上一遍的结尾淡出去多久
 
 // 摆法变了：旧画面留一张影子，和新画面一起朝同一边滑过去，像镜头移到新的位置。
 function slide(ghost, holder, layers, [dx, dy]) {
@@ -27,7 +27,21 @@ function slide(ghost, holder, layers, [dx, dy]) {
   };
 }
 
-// 两层画布：下面一层不动，只画一次；上面一层只在有东西动的时候画，停稳了就不再画。
+// 从头再来：上一遍的结尾留一张影子，慢慢淡掉，看不出断开
+function fade(ghost, layers) {
+  if (!ghost.hidden) return;
+  [ghost.width, ghost.height] = [layers[0].width, layers[0].height];
+  const g = ghost.getContext("2d");
+  for (const layer of layers) g.drawImage(layer, 0, 0);
+  ghost.hidden = false;
+  ghost.style.zIndex = 1;
+  ghost.animate({ opacity: [1, 0] }, { duration: FADE, easing: "ease-in-out" }).onfinish = () => {
+    ghost.hidden = true;
+    ghost.style.zIndex = "";
+  };
+}
+
+// 两层画布：下面一层不动，只画一次；上面一层一直在画：每个人的东西一直飘着，演完又从头来。
 export function Stage({ show, wall, world, seat, time, clock, own, picked, onTap, onFlick }) {
   const under = useRef(null);
   const over = useRef(null);
@@ -57,13 +71,13 @@ export function Stage({ show, wall, world, seat, time, clock, own, picked, onTap
 
   useEffect(() => {
     let quiet = isStill();
-    let [painted, dense, art, frame, timer, before] = ["", 0, null, 0, 0, null];
+    let [painted, dense, art, frame, timer, before, started] = ["", 0, null, 0, 0, null, null];
 
     function draw() {
       frame = 0;
       const { show, wall, world, seat, own, picked } = now.current;
       const slot = world.seats[seat];
-      if (!slot) return;
+      if (!slot || !over.current) return;
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       const [w, h] = [window.innerWidth, window.innerHeight];
       const [wide, tall] = [Math.round(w * ratio), Math.round(h * ratio)];
@@ -77,7 +91,7 @@ export function Stage({ show, wall, world, seat, time, clock, own, picked, onTap
       const view = { seat, own, picked, art, quiet, w, h, ripple: wall.ripple, images: images.current, since: quiet ? 0 : since.current };
       const place = (g) => (show.together ? aim(g, slot, dense, tall) : g.setTransform(ratio, 0, 0, ratio, 0, 0));
 
-      const key = JSON.stringify([show.id, wide, tall, ratio, seat, wall.seed, wall.devices.map((d) => [d.id, d.width, d.height, d.mm, d.lift, d.col, d.row])]);
+      const key = JSON.stringify([show.id, wide, tall, ratio, seat, wall.seed, wall.devices.map((d) => [d.id, d.width, d.height, d.mm, d.lift, d.col, d.row, d.thing])]);
       if (painted !== key) {
         const cells = wall.devices.map((d) => `${d.id}${d.col},${d.row}`).join();
         const moved = painted && before.show === show && before.cells !== cells && shift(before.devices, wall.devices, wall.devices[seat].id);
@@ -91,6 +105,8 @@ export function Stage({ show, wall, world, seat, time, clock, own, picked, onTap
       }
 
       const epoch = show.together && wall.arranging ? null : wall.epoch;
+      if (!quiet && show.together && epoch && started && epoch !== started && painted === key) fade(ghost.current, [under.current, over.current]);
+      started = show.together ? epoch : null;
       const top = over.current.getContext("2d");
       top.setTransform(1, 0, 0, 1, 0, 0);
       top.clearRect(0, 0, wide, tall);
@@ -104,12 +120,7 @@ export function Stage({ show, wall, world, seat, time, clock, own, picked, onTap
         return;
       }
       show.life(top, world, view, t, epoch);
-      const steady = Math.max(since.current, ...wall.devices.map((d) => d.called ?? 0)) + SETTLE;
-      const until = epoch === null ? steady : epoch + world.rest * 1000;
-      if (t >= until) return;
-      const again = epoch !== null && show.idle?.(world, (t - epoch) / 1000);
-      if (again && t > steady) later(epoch + again * 1000);
-      else ask();
+      ask();
     }
     const ask = () => (frame ||= requestAnimationFrame(draw));
     wake.current = ask;
@@ -120,6 +131,7 @@ export function Stage({ show, wall, world, seat, time, clock, own, picked, onTap
     window.addEventListener("resize", ask);
     ask();
     return () => {
+      wake.current = () => {}; // 图标可能在离开以后才解码好
       cancelAnimationFrame(frame);
       clearTimeout(timer);
       unwatch();

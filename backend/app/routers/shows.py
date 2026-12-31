@@ -2,10 +2,10 @@
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import Field
 
-from ..deps import Conn
+from ..deps import Conn, who
 from ..services import shows
 from . import walls
 
@@ -20,5 +20,5 @@ class EnterIn(walls.ScreenIn):
 
 
 @router.post("/shows/{kind}/enter", status_code=201)
-def enter(kind: Literal["couple", "family", "friends"], body: EnterIn, conn: Conn):
-    return shows.enter(conn, kind, body.model_dump(exclude={"key", "was"}), body.key, body.was)
+def enter(kind: Literal["couple", "family", "friends"], body: EnterIn, conn: Conn, request: Request):
+    return shows.enter(conn, kind, body.model_dump(exclude={"key", "was"}), body.key, body.was, who(request, conn))

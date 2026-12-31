@@ -1,10 +1,10 @@
 import { alpha, C, clamp, dark, lerp, lit } from "../clay/colors.js";
-import { BURST, burst, ground, hop, path, pop, sea } from "../clay/land.js";
+import { ground, hop, path, pop, sea } from "../clay/land.js";
 import { flag } from "../clay/studio.js";
 import { glide, SETTLED, spring, swell } from "./feel.js";
-import { TREES } from "../clay/models.js";
+import { shower } from "../clay/taste.js";
 import { chance } from "../world.js";
-import { act, around, cast, colorOf, furnish, homeOf, meadows, plan, secondsSince, strip } from "./plan.js";
+import { act, air, around, cast, colorOf, furnish, homeOf, meadows, person, plan, secondsSince, strip, treeOf } from "./plan.js";
 
 // 围成一个圈：每个人牵着自己那栋楼，一个接一个拉起手，在后面合拢，合上的一刻弹一下；
 // 然后整圈慢慢转，走一圈多一格，停下时每块屏前站着的是朋友。
@@ -72,7 +72,7 @@ function settle(p) {
     free.sort((a, b) => a.far - b.far);
     if (!free.length) free.push({ x: s.cx, y: s.top + 20 * s.size });
     s.homes = free.slice(0, Math.min(7, Math.max(3, Math.ceil(free.length * 0.5))));
-    s.woods = free.slice(s.homes.length, s.homes.length + 14).map((at, n) => ({ ...at, name: TREES[Math.floor(chance(p.seed, s.tint * 77 + n) * TREES.length)], size: 0.62 + chance(p.seed, s.tint * 55 + n) * 0.22 }));
+    s.woods = free.slice(s.homes.length, s.homes.length + 14).map((at, n) => ({ ...at, name: treeOf(s, chance(p.seed, s.tint * 77 + n)), size: 0.62 + chance(p.seed, s.tint * 55 + n) * 0.22 }));
   }
 }
 
@@ -268,7 +268,7 @@ export function life(g, p, view, t, epoch) {
           dot(g, end[0], end[1], 1.7 * k, color === C.white ? C.white : "#ffdcb8");
         }
       }
-      view.art.person(g, q.tint, wx, py, 0.98 * k, land);
+      person(g, p, view, q, wx, py, 0.98 * k, land, t, u);
     }]);
     if (born <= 0 || !q.thing || !near(hx, 18 * size, hy)) continue;
     const fly = clamp(born / 0.55);
@@ -281,7 +281,8 @@ export function life(g, p, view, t, epoch) {
   }
   act(list);
 
-  if (u > T.meet && u < T.meet + BURST) burst(g, ...spot(p, clasp, wide).map((v, i) => v - i * 8 * size), u - T.meet, 44 * size);
+  air(g, p, view, t);
+  shower(g, seats.map((q) => q.taste), ...spot(p, clasp, wide).map((v, i) => v - i * 8 * size), u - T.meet, 50 * size, 26);
   // 停下以后，面前的朋友留一座小的给我
   const gift = u - p.stop - 0.7;
   if (gift > 0) {
@@ -297,7 +298,7 @@ export function life(g, p, view, t, epoch) {
       view.art.thing(g, from.thing, from.tint, lerp(hx, x, fly), lerp(hy, y, fly) - hop(fly, 16 * size), 0.62 * s.size * lerp(0.4, 1, fly), pop(gift - 0.6));
       flag(g, x + 8 * s.size, y, from.tint, s.size * 0.8 * spring(gift - 0.7));
     }
-    burst(g, x, y - 6, gift - 0.6, 22 * s.size, 14);
+    shower(g, [from.taste], x, y - 6, gift - 0.6, 30 * s.size, 14);
   }
 }
 

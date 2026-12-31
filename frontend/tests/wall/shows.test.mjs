@@ -138,8 +138,6 @@ test("圆桌停下时每人面前正好有一道菜；拨得太晚不算", () =>
   const again = table.world({ ...wall, spins: [{ by: 1, at: wall.epoch + 5000 }] });
   assert.deepEqual(again.seats.map((s) => again.giver(s.i).i), [1, 2, 0]);
   assert.equal(table.world({ ...wall, spins: [{ by: 1, at: wall.epoch + 60000 }] }).rest, p.rest);
-  const at = p.pack - 1;
-  assert.equal(table.idle(p, at) > at, true);
   for (let u = 0; u < 6; u += 0.01) assert.ok(p.place(u + 0.01) > p.place(u), "菜不会倒着走");
 });
 

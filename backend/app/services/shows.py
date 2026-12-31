@@ -1,6 +1,7 @@
-"""三个现成的演示：情侣、家人、朋友。点开链接就领到一个编出来的人，直接拼在一起。
+"""三个现成的演示：情侣、家人、朋友。点开链接就直接拼在一起。
 
-这些人只在内存里，不在用户表里：不会出现在附近、后台和关系里，也拿不到任何真人的清单。
+加入过、做成过事的人就是他本人，画面跟着他自己的爱好走；别人看到的只有那一件是哪一类。
+没加入的领到一个编出来的人：只在内存里，不会出现在附近、后台和关系里，也拿不到任何真人的清单。
 领到的凭据只能用来动这一面墙，和这台设备原来的身份互不相干。
 """
 
@@ -50,16 +51,34 @@ def person(key: str, code: str | None) -> int | None:
     return user_id if kind and code and _codes.get(kind) == code else None
 
 
-def enter(conn: sqlite3.Connection, kind: str, screen: dict, key: str | None, was: str | None) -> dict:
-    """领下一个空着的人，进同一面墙。带着原来的凭据就还是原来那个人；人都有了，就当成其中一位的另一块屏。"""
+def _name(conn: sqlite3.Connection, me: int) -> tuple[str, bool]:
+    found = conn.execute("SELECT display_name, is_fictional FROM users WHERE id = ?", (me,)).fetchone()
+    return found["display_name"], not found["is_fictional"]
+
+
+def _pick(things: list[dict], shown: list[str | None], start: int) -> int:
+    """放哪一件：从第 start 件数起，头一件场上还没有的。"""
+    turned = [things[(start + i) % len(things)] for i in range(len(things))]
+    return next((t for t in turned if t["icon"] not in shown), turned[0])["id"]
+
+
+def enter(conn: sqlite3.Connection, kind: str, screen: dict, key: str | None, was: str | None, me: int | None = None) -> dict:
+    """进同一面墙。me 做成过事，就是他本人，带他自己的爱好；没加入过的领下一个空着的演示人物。
+
+    带着原来的凭据就还是原来那个人；演示人物都有了，就当成其中一位的另一块屏。
+    """
     if kind not in CASTS:
         raise not_found("这个演示")
     show, _ = CASTS[kind]
     people = _people[kind]
+    mine = me is not None and bool(walls.tastes(conn, me))
     with walls.lock:
         crowd = walls.crowd(_codes.get(kind, ""))
         _, user_id = _passes.get(key or "", (None, None))
-        if user_id not in people or (user_id in crowd.values() and crowd.get(was) != user_id):
+        if mine:
+            if user_id != me:
+                user_id, key = me, secrets.token_urlsafe(12)
+        elif user_id not in people or (user_id in crowd.values() and crowd.get(was) != user_id):
             here = list(crowd.values())
             user_id = min(people, key=here.count)  # 一样多时取排在前面的
             key = secrets.token_urlsafe(12)
@@ -70,11 +89,15 @@ def enter(conn: sqlite3.Connection, kind: str, screen: dict, key: str | None, wa
             made = walls.create(conn, user_id, screen, show)
             _codes[kind] = made["wall"]["code"]
         code, device_id = _codes[kind], made["device_id"]
+        seed = walls.as_demo(code)
         _passes[key] = (kind, user_id)
         while len(_passes) > MOST_PASSES:
             _passes.pop(next(iter(_passes)))
         if device_id != was:
-            already = sum(1 for one in crowd.values() if one == user_id)
-            walls.bring(conn, user_id, code, device_id, already % len(walls.made_up[user_id]) + 1)
+            shown = [d["thing"] for d in made["wall"]["devices"] if d["id"] != device_id]
+            # 自己的从最近做成的数起；演示人物每一场从不同的一件数起
+            thing = _pick(walls.tastes(conn, user_id), shown, 0 if mine else seed)
+            walls.bring(conn, user_id, code, device_id, thing)
             walls.replay(code)  # 来了新的一位，大家从头一起演
-        return {"key": key, "name": people[user_id], "device_id": device_id, "wall": walls.look(code)}
+        name, real = _name(conn, me) if mine else (people[user_id], False)
+        return {"key": key, "name": name, "real": real, "device_id": device_id, "wall": walls.look(code)}

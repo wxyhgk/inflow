@@ -93,5 +93,28 @@ def test_nobody_real_is_touched(phone):
     assert owner.get("/api/walls/nearby").json() == {"walls": []}
 
 
+def test_someone_who_joined_brings_their_own_things(phone):
+    """加入过的人是他本人，带自己的爱好；两个人带的不一样，别人只看得到是哪一类。"""
+
+    def person(name, *titles):
+        client = TestClient(app, client=("192.168.1.31", 5000))
+        assert client.post("/api/join", json={"name": name}).status_code == 201
+        for title in titles:
+            made = client.post("/api/items", json={"title": title, "status": "done"})
+            assert made.status_code == 201, made.text
+        return client
+
+    ski, cook = person("小雪", "学会滑雪", "第一次弹吉他"), person("小厨", "做了一桌菜")
+    one, two = enter(ski), enter(cook)
+    assert (one["name"], one["real"], two["name"]) == ("小雪", True, "小厨")
+    assert [d["thing"] for d in two["wall"]["devices"]] == ["music", "cook"]
+    assert "小雪" not in str(two["wall"]) and "滑雪" not in str(two["wall"])
+    again = enter(ski)
+    assert again["wall"]["devices"][-1]["thing"] == "ski", "同一个人的第二块屏带另一件"
+    assert ski.get("/api/walls/nearby").json() == {"walls": []}
+    nobody = enter(phone)
+    assert nobody["real"] is False and nobody["name"] == shows.CASTS["couple"][1][0][0]
+
+
 def test_only_the_three_links_exist(phone):
     assert phone.post("/api/shows/boss/enter", json=PHONE).status_code == 422

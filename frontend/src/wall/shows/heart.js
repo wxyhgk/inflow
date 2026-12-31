@@ -1,9 +1,9 @@
-import { alpha, C, clamp, lerp, MEADOW, mix } from "../clay/colors.js";
-import { burst, ground, hop, path, pop, ring, sea } from "../clay/land.js";
-import { TREES } from "../clay/models.js";
+import { alpha, C, clamp, lerp, mix } from "../clay/colors.js";
+import { ground, hop, path, pop, ring, sea } from "../clay/land.js";
+import { shower } from "../clay/taste.js";
 import { chance, GAP } from "../world.js";
 import { glide, SETTLED, snap, spring, swell } from "./feel.js";
-import { act, plan, secondsSince } from "./plan.js";
+import { act, air, person, plan, secondsSince, treeOf } from "./plan.js";
 
 // 一颗心：每人的岛各变成心的一块，拼起来是跨满所有屏的一整颗，缝就在边框上。小人走到对方那一块去。
 const T = { melt: 0.2, beats: [1.9, 2.55], walk: 3.2, walked: 1.8, part: 5.7 };
@@ -171,10 +171,9 @@ export function life(g, p, view, t, epoch) {
       const [hx, hy] = m ? pulse(s.piece[i]) : [x, y];
       return [lerp(x, hx, m), lerp(y, hy, m)];
     }));
-    const color = MEADOW[s.tint % MEADOW.length];
-    const spots = [[-0.45, -0.4, color], [0.45, 0.4, MEADOW[(s.tint + 3) % MEADOW.length]]].map(([x, y, c], n) => {
-      const [hx, hy] = m ? pulse(s.spots[n + 1]) : [0, 0];
-      return [lerp(s.cx + x * s.rx, hx, m), lerp(s.cy + y * s.ry, hy, m), s.ry * 0.7, mix(c, "#ffb0c8", bloom)];
+    const spots = [[0, 0, s.taste.ground[0]], [-0.45, -0.4, s.taste.ground[0]], [0.45, 0.4, s.taste.ground[1]]].map(([x, y, c], n) => {
+      const [hx, hy] = m ? pulse(s.spots[n]) : [0, 0];
+      return [lerp(s.cx + x * s.rx, hx, m), lerp(s.cy + y * s.ry, hy, m), s.ry * (n ? 1.2 : 2.2), mix(c, "#ffb0c8", bloom * 0.25)];
     });
     return { shape, color: mix(C.grass, "#ff9dbb", bloom), spots };
   });
@@ -230,7 +229,7 @@ export function life(g, p, view, t, epoch) {
     WOODS.forEach((from, n) => {
       const late = 0.06 + n * 0.05;
       const [x, y, up] = fly(s, from, 5 + n, late, 7);
-      const name = TREES[Math.floor(chance(p.seed, s.tint * 9 + n) * TREES.length)];
+      const name = treeOf(s, chance(p.seed, s.tint * 9 + n));
       list.push([y, () => view.art.model(g, name, x, y - up, 0.7 * size(late), s.inside ? pop(u - T.melt - late - 0.45) : 0)]);
     });
 
@@ -248,10 +247,11 @@ export function life(g, p, view, t, epoch) {
     const [x, y] = [lerp(nest[0], lerp(ax, bx, walk), q), lerp(nest[1], lerp(ay, by, walk), clamp(q * 2.2))];
     const cheer = hop(secondsSince(s.called, t) / 0.5 - 0.6, 5) + T.beats.reduce((sum, b) => sum + hop((u - b) / 0.4, 5), 0);
     const wave = parted ? hop((u - T.part - 1.6) / 0.45, 6) + hop((u - T.part - 2.05) / 0.4, 3) : 0;
-    list.push([y, () => view.art.person(g, s.tint, x, y - (to === s ? 0 : steps) - (s.inside ? 0 : along(out) + along(home0)) - cheer - wave, 0.84 * lerp(base.size, s.grown ?? base.size, q))]);
+    list.push([y, () => person(g, p, view, s, x, y - (to === s ? 0 : steps) - (s.inside ? 0 : along(out) + along(home0)) - cheer - wave, 0.84 * lerp(base.size, s.grown ?? base.size, q), 0, t, u)]);
   }
   act(list);
-  T.beats.forEach((b) => burst(g, cx, cy, u - b - 0.05, 60 * grown));
+  air(g, p, view, t);
+  T.beats.forEach((b) => shower(g, seats.map((s) => s.taste), cx, cy, u - b - 0.05, 62 * grown, 26));
 }
 
 export const still = () => 3.1;

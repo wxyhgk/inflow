@@ -37,9 +37,10 @@ export default function ShowsView() {
         return (
           <section key={id} className="shows-one" aria-label={name}>
             <h2><Sign id={sign} />{name}</h2>
-            <a href={`#/show/${id}`} aria-label={`在这块屏上打开${name}`}>
+            <div className="shows-code">
               <QrCode text={url} label={`二维码：${url}`} />
-            </a>
+            </div>
+            <Button variant="primary" href={`#/show/${id}`} aria-label={`打开${name}`}>打开</Button>
             <Button
               onClick={() => {
                 copy(url);

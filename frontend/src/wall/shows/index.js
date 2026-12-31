@@ -9,7 +9,6 @@ import * as walk from "./walk.js";
 //   back(g, p, view)             不动的底，只画一次
 //   life(g, p, view, t, epoch)   会动的部分；还没开始时 epoch 是 null。同一个 t 每块屏算出来的一样
 //   still(p)      减少动态效果时，停在开始后第几秒的画面
-//   idle(p, u)    可以没有：第 u 秒正停着没动，到第几秒再接着动
 //   kept(p, i)    分开以后第 i 块屏留下什么：[{kind, icon?, tint}]
 // 除了长画面，都按毫米画，见 plan.js；都要每人先点一座自己的楼。
 export const SHOWS = [

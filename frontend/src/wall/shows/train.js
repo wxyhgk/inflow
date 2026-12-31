@@ -1,9 +1,10 @@
 import { alpha, C, clamp, dark, lerp, lit } from "../clay/colors.js";
-import { burst, glow, ground, hop, pop, sea } from "../clay/land.js";
+import { glow, ground, hop, pop, sea } from "../clay/land.js";
 import { flag } from "../clay/studio.js";
+import { shower } from "../clay/taste.js";
 import { GAP } from "../world.js";
 import { glide, SETTLED, snap, spring } from "./feel.js";
-import { act, cast, colorOf, furnish, homeOf, meadows, plan, secondsSince, shelfSpots, strip, track } from "./plan.js";
+import { act, air, cast, colorOf, furnish, homeOf, meadows, person, plan, secondsSince, shelfSpots, strip, track } from "./plan.js";
 
 // 火车串门：第一圈每人的那座楼跳上车，第二圈送到别人家。左右相邻的边框上有山洞，上下相邻的有桥。
 const STEPS = 1400;
@@ -251,7 +252,7 @@ export function life(g, p, view, t, epoch) {
   const jumps = s.gifts.reduce((sum, { at }) => sum + hop((u - at - 0.45) / 0.45, 6), hop((u - s.loaded) / 0.5, 6));
   const cheer = hop(secondsSince(s.called, t) / 0.5 - 0.6, 5);
   const stand = s.mid + s.down * 0.52;
-  list.push([stand, () => view.art.person(g, s.tint, s.cx + (Math.abs(p.track.at(s.to - 1).dy) > 0.5 ? 10 * s.size : 0), stand - jumps - cheer, 0.86 * s.size, pop(Math.min(...s.gifts.map(({ at }) => (u > at + 0.9 ? u - at - 0.9 : 9)), 9)))]);
+  list.push([stand, () => person(g, p, view, s, s.cx + (Math.abs(p.track.at(s.to - 1).dy) > 0.5 ? 10 * s.size : 0), stand - jumps - cheer, 0.86 * s.size, pop(Math.min(...s.gifts.map(({ at }) => (u > at + 0.9 ? u - at - 0.9 : 9)), 9)), t, u)]);
   for (const { from, to: [x, y], at } of s.gifts) {
     const since = u - at;
     if (since >= LEAP) {
@@ -315,10 +316,11 @@ export function life(g, p, view, t, epoch) {
   }
   holes.forEach(({ x, y, k }) => hill(g, x, y, half, size, k, true));
   act(list.filter(([y]) => y > s.mid + RAIL));
+  air(g, p, view, t);
   for (const { from, to: [x, y], at } of s.gifts) {
     const e = (u - at) / LEAP;
     if (e > 0 && e < 1) view.art.thing(g, from.thing, from.tint, lerp(s.stop.x, x, e), lerp(s.stop.y + RAIL - 4 * size, y, e) - hop(e, 17 * size), 0.7 * size, -0.12);
-    if (e > 1) burst(g, x, y, u - at - LEAP, 18 * size, 14);
+    if (e > 1) shower(g, [from.taste], x, y, u - at - LEAP, 28 * size, 14);
   }
 }
 

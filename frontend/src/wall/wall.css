@@ -509,7 +509,7 @@
   width: 48px;
 }
 
-.shows-one a {
+.shows-code {
   display: block;
   width: 100%;
   border-radius: 24px;
@@ -517,7 +517,7 @@
   color: var(--bezel);
 }
 
-.shows-one a svg {
+.shows-code svg {
   display: block;
   width: 100%;
 }
