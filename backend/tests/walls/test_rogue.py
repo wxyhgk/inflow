@@ -60,6 +60,18 @@ def test_friends_pull_each_other_up_and_it_ends_when_all_are_down():
     assert game["over"] == {"won": False, "at": 2000}
 
 
+def test_walking_past_a_friend_does_not_push_them():
+    game = start("hike", "sea")
+    hero = alone(game, ("stone", (0, 11), 9))
+    friend = game["heroes"][1]
+    friend.update(c=4, r=5)
+    rogue.step(game, "0", 1, 0, 1000, Random(1))
+    assert (hero["c"], friend["c"]) == (5, 4), "跳过去，同伴留在原地"
+    game["_cells"] -= {(3, 5)}
+    rogue.step(game, "0", -1, 0, 2000, Random(1))
+    assert (hero["c"], friend["c"]) == (4, 5), "那边没地方落脚才换位"
+
+
 def test_what_you_did_decides_what_you_can_do():
     far = start("music", "sea")
     alone(far, ("blob", (6, 5), 1))

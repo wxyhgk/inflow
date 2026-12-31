@@ -9,6 +9,7 @@ import { act, cast, furnish, plan } from "./plan.js";
 
 // 一起闯：几块屏拼成一层随机的地图，每人一个小人。规则在后端 rogue.py，这里只管画。
 const AFTER = 7; // 结束以后停几秒再来一趟
+const STICK = 158; // 下面让出多少像素给摇杆
 const STEP = 0.15; // 走一格多少秒
 const FLOORS = [
   { land: "#a8e378", trees: ["tree", "bloom"] },
@@ -29,19 +30,15 @@ export function world(wall) {
   const p = plan(wall);
   furnish(p, [6 * p.size]);
   const { game } = wall;
-  const made = { ...p, ...grid(p, wall), game, rest: game?.over ? (game.over.at - wall.epoch) / 1000 + AFTER : Infinity };
+  const made = { ...p, ...grid(p, wall, STICK), game, rest: game?.over ? (game.over.at - wall.epoch) / 1000 + AFTER : Infinity };
   made.spot = (c, r) => [made.xs[c] ?? made.xs.at(-1) + CELL, made.ys[r] ?? made.ys.at(-1) - CELL];
   return made;
 }
 
 // 每块屏上有哪些格子，告诉后端铺地图
 export const screens = (p, devices) => devices.map(({ id }, i) => ({ id, cells: [...p.cells.values()].filter((q) => q.seat === i).map(({ c, r }) => [c, r]) }));
-// 手指离小人往右、往上几格
-export function toward(p, hero, { x, y }) {
-  const [hx, hy] = p.spot(hero.c, hero.r);
-  return { right: Math.round((x - hx) / CELL), up: Math.round((hy - y) / CELL) };
-}
-
+// 小人现在走在第几块屏上
+export const seatOf = (p, { c, r }) => p.cells.get(`${c} ${r}`)?.seat ?? -1;
 export function back(g, p) {
   const { land } = FLOORS[((p.game?.floor ?? 1) - 1) % FLOORS.length];
   sea(g, p);

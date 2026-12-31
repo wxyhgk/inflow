@@ -190,7 +190,7 @@ export function step(game, id, right, up, at) {
       break;
     }
     if (done) break;
-    const k = key(hero.c + x, hero.r + y);
+    let k = key(hero.c + x, hero.r + y);
     const friend = game.heroes.find((h) => h !== hero && at0(h) === k);
     if (friend?.down) {
       Object.assign(friend, { down: false, hp: 2 });
@@ -198,7 +198,9 @@ export function step(game, id, right, up, at) {
       fx(game, "up", friend, at, friend.tint);
       done = true;
     } else if (game.cells.has(k)) {
-      if (friend) put(friend, at0(hero), at);
+      const over = key(hero.c + 2 * x, hero.r + 2 * y);
+      if (friend && game.cells.has(over) && ![...game.heroes, ...game.foes].some((one) => at0(one) === over)) k = over; // 从同伴头上跳过去，不碰动他
+      else if (friend) put(friend, at0(hero), at);
       put(hero, k, at);
       done = moved = true;
     }

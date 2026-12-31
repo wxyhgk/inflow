@@ -42,7 +42,7 @@ function fade(ghost, layers) {
 }
 
 // 两层画布：下面一层不动，只画一次；上面一层一直在画：每个人的东西一直飘着，演完又从头来。
-export function Stage({ show, wall, world, seat, time, clock, own, picked, onTap, onFlick, onDrag, onLift }) {
+export function Stage({ show, wall, world, seat, time, clock, own, picked, onTap, onFlick }) {
   const under = useRef(null);
   const over = useRef(null);
   const ghost = useRef(null);
@@ -163,19 +163,13 @@ export function Stage({ show, wall, world, seat, time, clock, own, picked, onTap
           from.current = { id: e.pointerId, x: e.clientX };
           if (world.seats[seat]) onTap(spot(e));
         }}
-        onPointerMove={(e) => e.pointerId === from.current?.id && onDrag?.(spot(e))}
         onPointerUp={(e) => {
           if (e.pointerId !== from.current?.id) return;
-          onLift?.();
           const far = e.clientX - from.current.x;
           from.current = null;
           if (Math.abs(far) > 24) onFlick(Math.sign(far) * (Math.abs(far) > window.innerWidth * 0.4 ? 2 : 1));
         }}
-        onPointerCancel={(e) => {
-          if (e.pointerId !== from.current?.id) return;
-          onLift?.();
-          from.current = null;
-        }}
+        onPointerCancel={(e) => e.pointerId === from.current?.id && (from.current = null)}
       />
       </div>
     </>

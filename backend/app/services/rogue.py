@@ -277,7 +277,10 @@ def step(game: dict, hero_id: str, right: int, up: int, at: int, rng: Random) ->
             _fx(game, "up", cell, at, friend["tint"])
             done = True
         elif cell in game["_cells"]:
-            if friend:  # 路窄，换个位置
+            over = (hero["c"] + 2 * x, hero["r"] + 2 * y)
+            if friend and over in game["_cells"] and over not in {_at(one) for one in [*game["heroes"], *game["foes"]]}:
+                cell = over  # 从同伴头上跳过去，不碰动他
+            elif friend:  # 跳不过去才换个位置
                 _put(friend, _at(hero), at)
             _put(hero, cell, at)
             done = moved = True

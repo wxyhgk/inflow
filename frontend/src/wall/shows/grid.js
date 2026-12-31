@@ -20,10 +20,10 @@ function lines(spans, up) {
   return up ? found.reverse() : found;
 }
 
-export function grid({ seats }, { devices }) {
+export function grid({ seats }, { devices }, below = BELOW) {
   for (const [i, s] of seats.entries()) {
     const { mm } = devices[i];
-    const [high, low] = [s.top + ABOVE * mm, s.foot - BELOW * mm];
+    const [high, low] = [s.top + ABOVE * mm, s.foot - below * mm];
     s.play = high < low - CELL ? [high, low] : [s.top, s.foot];
   }
   const xs = lines(seats.map((s) => [s.x, s.x + s.width]), false);
